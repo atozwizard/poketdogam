@@ -15,6 +15,8 @@ class ScanCandidate(BaseModel):
     evidence_sources: list[str] = Field(default_factory=list)
     matched_alias: str | None = None
     match_reason: str | None = None
+    artwork_url: str | None = None
+    cry_url: str | None = None
 
 
 class WeatherInfo(BaseModel):

@@ -18,7 +18,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.vision.visual_matcher import MODEL_ID, VisualDexMatcher, _calibrate_similarity
+from app.vision.visual_matcher import (
+    MODEL_ID,
+    VisualDexMatcher,
+    _calibrate_similarity,
+    _ranking_similarity,
+)
 from scripts.build_visual_index import _download_references, _reference_records
 
 
@@ -72,7 +77,8 @@ def benchmark_visual_recognition(
                     seed_key=f"{record['form_id']}:{scenario}",
                 )
                 started = time.perf_counter()
-                queries = matcher._embed_views(image_bytes, include_grid=True)
+                # Keep query views aligned with product `_rank_rows` (primary only).
+                queries = matcher._embed_views(image_bytes, include_grid=False)
                 if queries:
                     query_matrix = np.asarray(queries, dtype=np.float32)
                     scores = (reference_matrix @ query_matrix.T).max(axis=1)
@@ -192,7 +198,10 @@ def _load_reference_matrix(
 def _rank(scores, metadata: list[dict[str, object]]):
     best_by_form: dict[str, dict[str, object]] = {}
     for score, item in zip(scores, metadata):
-        similarity = float(score)
+        similarity = _ranking_similarity(
+            float(score),
+            form_name=str(item.get("form_name") or "base"),
+        )
         confidence = _calibrate_similarity(similarity)
         if confidence < 0.08:
             continue
@@ -202,11 +211,17 @@ def _rank(scores, metadata: list[dict[str, object]]):
             best_by_form[form_id] = {
                 "form_id": form_id,
                 "pokemon_id": int(item["pokemon_id"]),
+                "form_name": str(item.get("form_name") or "base"),
                 "confidence": confidence,
             }
     ranked_forms = sorted(
         best_by_form.values(),
-        key=lambda item: (-float(item["confidence"]), int(item["pokemon_id"]), str(item["form_id"])),
+        key=lambda item: (
+            -float(item["confidence"]),
+            0 if str(item.get("form_name") or "base") == "base" else 1,
+            int(item["pokemon_id"]),
+            str(item["form_id"]),
+        ),
     )
     best_by_species: dict[int, dict[str, object]] = {}
     for item in ranked_forms:

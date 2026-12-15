@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
+import tempfile
 import warnings
 import os
 from pathlib import Path
@@ -42,7 +44,8 @@ class PreDeviceUITest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(head_response.status_code, 200)
-        self.assertIn("Local Scan PoC", response.text)
+        self.assertIn("포켓도감 PoC · 로컬 카드 스캔", response.text)
+        self.assertIn("로토무폰", response.text)
         self.assertIn("/ui/app.js", response.text)
         self.assertIn("/ui/camera-quality.js", response.text)
         self.assertIn('id="cameraInput"', response.text)
@@ -235,14 +238,43 @@ class PreDeviceUITest(unittest.TestCase):
         self.assertEqual(citation["facet"], "weakness")
         self.assertTrue(citation["passage_id"].startswith("fact:weakness:"))
 
-    def test_voice_status_policy_blocks_official_mimicry(self) -> None:
-        response = self.client.get("/v1/voice/status")
+    def test_voice_status_personal_mode_and_public_release_switch(self) -> None:
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("POKETDOGAM_PUBLIC_RELEASE", None)
+            os.environ.pop("ROTOM_LOCAL_TTS_URL", None)
+            personal = self.client.get("/v1/voice/status")
+            self.assertEqual(personal.status_code, 200)
+            payload = personal.json()
+            self.assertTrue(payload["original_ai_voice_allowed"])
+            self.assertFalse(payload["official_audio_extraction_allowed"])
+            self.assertTrue(payload["official_voice_mimicry_allowed"])
+            self.assertFalse(payload["local_tts_available"])
 
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertTrue(payload["original_ai_voice_allowed"])
-        self.assertFalse(payload["official_audio_extraction_allowed"])
-        self.assertFalse(payload["official_voice_mimicry_allowed"])
+        with patch.dict(os.environ, {"POKETDOGAM_PUBLIC_RELEASE": "1"}, clear=False):
+            public = self.client.get("/v1/voice/status")
+            self.assertEqual(public.status_code, 200)
+            self.assertFalse(public.json()["official_voice_mimicry_allowed"])
+
+    def test_voice_custom_cry_serves_local_file_and_returns_404_when_absent(self) -> None:
+        with patch("app.api.routes.voice.find_local_cry_file", return_value=None):
+            missing = self.client.get("/v1/voice/cry/25")
+            self.assertEqual(missing.status_code, 404)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cry_file = Path(tmp) / "25.mp3"
+            cry_file.write_bytes(b"ID3custom-pikachu-cry")
+            with patch("app.api.routes.voice.find_local_cry_file", return_value=cry_file):
+                found = self.client.get("/v1/voice/cry/25")
+                self.assertEqual(found.status_code, 200)
+                self.assertEqual(found.content, b"ID3custom-pikachu-cry")
+                self.assertTrue(found.headers["content-type"].startswith("audio/mpeg"))
+
+    def test_voice_local_tts_returns_503_when_unconfigured(self) -> None:
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("ROTOM_LOCAL_TTS_URL", None)
+            response = self.client.post("/v1/voice/tts", json={"text": "피카츄다-로!"})
+            self.assertEqual(response.status_code, 503)
+            self.assertFalse(response.json()["available"])
 
     def test_selected_form_generates_grounded_narration(self) -> None:
         search = self.client.get("/v1/pokedex/search", params={"query": "피카츄", "limit": 1}).json()

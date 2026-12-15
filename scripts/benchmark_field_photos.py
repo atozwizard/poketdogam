@@ -15,11 +15,16 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.agents.pokedex_agent.tools.tool_local_dex import LocalDexStore
 from app.agents.pokedex_agent.tools.tool_ocr_ondevice import extract_ondevice_text
+from app.dex.official_artwork import official_artwork_url
+from app.schemas.domain import ScanCandidate
 from app.vision.fusion import fuse_candidates
 from app.vision.visual_matcher import VisualDexMatcher
 
-
 TARGET_RECALL_AT_3 = 0.90
+# 카드·스크린샷만 OCR fusion을 허용한다. 피규어/인형 OCR은 가격표·잡음이
+# 포켓몬 이름으로 오매칭되어 physical 후보를 덮어쓴다(2026-12-09 진단).
+TEXT_OCR_OBJECT_KINDS = frozenset({"card", "user_screenshot"})
+REFERENCE_MODES = ("sprite_only", "physical_loo")
 
 
 def benchmark_field_photos(
@@ -28,7 +33,19 @@ def benchmark_field_photos(
     model_path: Path,
     manifest_path: Path,
     output_path: Path,
+    reference_mode: str = "sprite_only",
+    ocr_object_kinds: frozenset[str] | None = None,
 ) -> dict[str, object]:
+    """필드 파일럿 벤치마크를 실행한다.
+
+    reference_mode:
+      - sprite_only: 기존 제품 경로. 인게임 스프라이트 임베딩만 비교(필드 참조 제외).
+      - physical_loo: 오픈 라이선스 필드 사진 간 leave-one-out. 동일 샘플 자기참조 없음.
+    ocr_object_kinds가 주어지면 해당 object_kind에서만 OCR fusion을 켠다.
+    """
+    if reference_mode not in REFERENCE_MODES:
+        raise ValueError(f"unsupported reference_mode: {reference_mode}")
+
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     items = [
         item
@@ -40,23 +57,55 @@ def benchmark_field_photos(
 
     matcher = VisualDexMatcher(db_path=db_path, model_path=model_path)
     store = LocalDexStore(db_path)
+    species_meta = _species_meta(db_path)
+
+    loo_gallery: list[dict[str, object]] | None = None
+    if reference_mode == "physical_loo":
+        loo_gallery = _build_physical_loo_gallery(matcher, items)
+        print(
+            f"physical LOO gallery ready: {len(loo_gallery)} embeddings",
+            file=sys.stderr,
+        )
+
     cases: list[dict[str, object]] = []
     latencies_ms: list[float] = []
     for index, item in enumerate(items, start=1):
         image_path = PROJECT_ROOT / str(item["local_path"])
         image_bytes = image_path.read_bytes()
+        object_kind = str(item["object_kind"])
         started = time.perf_counter()
-        visual, raw_visual = matcher.match_with_diagnostics(
-            image_bytes,
-            top_k=5,
-            include_physical=False,
-        )
-        ocr = extract_ondevice_text(
-            image_bytes,
-            image_path.name,
-            "image/jpeg",
-        )
-        ocr_candidates = store.match_name(str(ocr.get("text") or ""), top_k=5)
+
+        if reference_mode == "physical_loo":
+            assert loo_gallery is not None
+            visual, raw_visual = _match_physical_loo(
+                probe_sample_id=str(item["source_id"])[:12],
+                probe_vector=_embed_primary(matcher, image_bytes),
+                gallery=loo_gallery,
+                species_meta=species_meta,
+                top_k=5,
+            )
+        else:
+            visual, raw_visual = matcher.match_with_diagnostics(
+                image_bytes,
+                top_k=5,
+                include_physical=False,
+            )
+
+        use_ocr = ocr_object_kinds is None or object_kind in ocr_object_kinds
+        if use_ocr:
+            ocr = extract_ondevice_text(
+                image_bytes,
+                image_path.name,
+                "image/jpeg",
+            )
+            ocr_candidates = store.match_name(str(ocr.get("text") or ""), top_k=5)
+            ocr_engine = str(ocr.get("engine") or "unknown")
+            ocr_character_count = len(str(ocr.get("text") or ""))
+        else:
+            ocr_candidates = []
+            ocr_engine = "skipped_object_kind_routing"
+            ocr_character_count = 0
+
         fused = fuse_candidates(ocr_candidates, visual, top_k=3)
         elapsed_ms = (time.perf_counter() - started) * 1000
         latencies_ms.append(elapsed_ms)
@@ -69,7 +118,7 @@ def benchmark_field_photos(
             {
                 "sample_id": str(item["source_id"])[:12],
                 "expected_pokemon_id": expected_id,
-                "object_kind": str(item["object_kind"]),
+                "object_kind": object_kind,
                 "creator_key": _creator_key(str(item["source_creator"])),
                 "visual_top1": bool(visual_ids and visual_ids[0] == expected_id),
                 "visual_top3": expected_id in visual_ids,
@@ -85,21 +134,159 @@ def benchmark_field_photos(
                     float(candidate["similarity"]) for candidate in raw_visual[:3]
                 ],
                 "fused_candidate_ids": fused_ids,
-                "ocr_engine": str(ocr.get("engine") or "unknown"),
-                "ocr_character_count": len(str(ocr.get("text") or "")),
+                "ocr_engine": ocr_engine,
+                "ocr_character_count": ocr_character_count,
+                "ocr_applied": use_ocr,
                 "latency_ms": round(elapsed_ms, 2),
             }
         )
         if index % 10 == 0 or index == len(items):
             print(f"field benchmark {index}/{len(items)}", file=sys.stderr)
 
-    result = _summarize(cases, manifest=manifest, latencies_ms=latencies_ms)
+    result = _summarize(
+        cases,
+        manifest=manifest,
+        latencies_ms=latencies_ms,
+        reference_mode=reference_mode,
+        ocr_object_kinds=ocr_object_kinds,
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     return result
+
+
+def _embed_primary(matcher: VisualDexMatcher, image_bytes: bytes) -> list[float]:
+    vectors = matcher._embed_views(image_bytes, include_grid=False)
+    if not vectors:
+        raise ValueError("failed to embed field photo")
+    return vectors[0]
+
+
+def _build_physical_loo_gallery(
+    matcher: VisualDexMatcher,
+    items: list[dict[str, object]],
+) -> list[dict[str, object]]:
+    gallery: list[dict[str, object]] = []
+    for index, item in enumerate(items, start=1):
+        image_bytes = (PROJECT_ROOT / str(item["local_path"])).read_bytes()
+        vector = _embed_primary(matcher, image_bytes)
+        gallery.append(
+            {
+                "sample_id": str(item["source_id"])[:12],
+                "pokemon_id": int(item["expected_pokemon_id"]),
+                "vector": vector,
+            }
+        )
+        if index % 25 == 0 or index == len(items):
+            print(f"LOO embed {index}/{len(items)}", file=sys.stderr)
+    return gallery
+
+
+def _match_physical_loo(
+    *,
+    probe_sample_id: str,
+    probe_vector: list[float] | None,
+    gallery: list[dict[str, object]],
+    species_meta: dict[int, dict[str, object]],
+    top_k: int,
+) -> tuple[list[ScanCandidate], list[dict[str, object]]]:
+    if not probe_vector:
+        return [], []
+    scored: list[tuple[float, int]] = []
+    for ref in gallery:
+        if str(ref["sample_id"]) == probe_sample_id:
+            continue
+        similarity = sum(
+            float(a) * float(b) for a, b in zip(probe_vector, ref["vector"])  # type: ignore[arg-type]
+        )
+        scored.append((similarity, int(ref["pokemon_id"])))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]))
+
+    visual: list[ScanCandidate] = []
+    raw: list[dict[str, object]] = []
+    seen: set[int] = set()
+    for similarity, pokemon_id in scored:
+        if pokemon_id in seen:
+            continue
+        seen.add(pokemon_id)
+        meta = species_meta.get(pokemon_id) or {}
+        form_id = str(meta.get("form_id") or f"species-{pokemon_id}")
+        confidence = _calibrate_loo_similarity(similarity)
+        visual.append(
+            ScanCandidate(
+                form_id=form_id,
+                pokemon_id=pokemon_id,
+                name_ko=str(meta.get("name_ko") or form_id),
+                name_en=str(meta["name_en"]) if meta.get("name_en") else None,
+                form_name=str(meta.get("form_name") or "base"),
+                types=[
+                    str(item)
+                    for item in (meta.get("type1"), meta.get("type2"))
+                    if item is not None and str(item)
+                ],
+                confidence=confidence,
+                visual_confidence=confidence,
+                matched_alias="physical_loo_field_embedding",
+                match_reason="physical_loo_visual_embedding",
+                evidence_sources=["visual_embedding"],
+                artwork_url=official_artwork_url(
+                    pokemon_id, str(meta.get("form_name") or "base")
+                ),
+            )
+        )
+        raw.append(
+            {
+                "form_id": form_id,
+                "pokemon_id": pokemon_id,
+                "similarity": round(float(similarity), 6),
+            }
+        )
+        if len(visual) >= top_k:
+            break
+    return visual, raw
+
+
+def _calibrate_loo_similarity(similarity: float) -> float:
+    """필드-필드 cosine을 0~1 confidence로 압축한다."""
+    # 실물 LOO 유사도는 보통 0.4~0.9 부근이다. 너무 낮으면 fusion에서 탈락한다.
+    stretched = (float(similarity) - 0.25) / 0.55
+    return max(0.08, min(0.99, stretched))
+
+
+def _species_meta(db_path: Path) -> dict[int, dict[str, object]]:
+    import sqlite3
+    from contextlib import closing
+
+    with closing(sqlite3.connect(db_path)) as conn:
+        rows = conn.execute(
+            """
+            select
+                s.pokemon_id,
+                f.form_id,
+                f.form_name,
+                f.type1,
+                f.type2,
+                s.name_ko,
+                s.name_en
+            from pokemon_species s
+            join pokemon_forms f on f.pokemon_id = s.pokemon_id
+            where f.form_name = 'base'
+            """
+        ).fetchall()
+    return {
+        int(row[0]): {
+            "form_id": str(row[1]),
+            "form_name": str(row[2]),
+            "type1": row[3],
+            "type2": row[4],
+            "name_ko": str(row[5]),
+            "name_en": row[6],
+        }
+        for row in rows
+    }
 
 
 def _unique_species_ids(candidates, *, limit: int) -> list[int]:
@@ -139,6 +326,8 @@ def _summarize(
     *,
     manifest: dict[str, object],
     latencies_ms: list[float],
+    reference_mode: str,
+    ocr_object_kinds: frozenset[str] | None,
 ) -> dict[str, object]:
     by_kind: dict[str, list[dict[str, object]]] = defaultdict(list)
     by_creator: dict[str, list[dict[str, object]]] = defaultdict(list)
@@ -170,10 +359,29 @@ def _summarize(
         for case in cases
         if not case["fused_top3"]
     ][:50]
+    if reference_mode == "physical_loo":
+        interpretation = (
+            "physical_loo + text-kind OCR routing. Leave-one-out field prototypes "
+            "estimate merch-to-merch recall; this does not claim Generation-wide 90% "
+            "until species/creator/sample gates are met. sprite_only remains available "
+            "via --reference-mode sprite_only."
+        )
+    else:
+        interpretation = (
+            "sprite_only path compares field photos to in-game sprite embeddings "
+            "(include_physical=False). Near-zero visual recall is expected domain shift; "
+            "use --reference-mode physical_loo for the merch accuracy lever. "
+            "Results are dominated by one creator and cannot establish Generation 1 "
+            "field accuracy until coverage gates are met."
+        )
     return {
         "schema_version": 1,
         "benchmark": "open_license_user_photography_field_pilot",
         "created_at": _utc_timestamp(),
+        "reference_mode": reference_mode,
+        "ocr_object_kinds": (
+            sorted(ocr_object_kinds) if ocr_object_kinds is not None else None
+        ),
         "scope": {
             "sample_count": len(cases),
             "covered_species_count": species_count,
@@ -197,26 +405,22 @@ def _summarize(
         },
         "aggregate": aggregate,
         "by_object_kind": {
-            kind: _metrics(items)
-            for kind, items in sorted(by_kind.items())
+            kind: _metrics(kind_items)
+            for kind, kind_items in sorted(by_kind.items())
         },
         "by_creator": {
-            creator: _metrics(items)
-            for creator, items in sorted(by_creator.items())
+            creator: _metrics(creator_items)
+            for creator, creator_items in sorted(by_creator.items())
         },
         "latency_ms": {
-            "mean": round(statistics.mean(latencies_ms), 2),
-            "p95": round(sorted_latency[p95_index], 2),
+            "mean": round(statistics.mean(latencies_ms), 2) if latencies_ms else 0.0,
+            "p95": round(sorted_latency[p95_index], 2) if sorted_latency else 0.0,
         },
         "sample_recall_target_met": sample_target_met,
         "generation_wide_90_percent_claimable": generation_wide_claimable,
         "failure_count": len([case for case in cases if not case["fused_top3"]]),
         "failure_samples": failures,
-        "interpretation": (
-            "This is a narrow field pilot. Results are dominated by one creator and "
-            "cannot establish Generation 1 field accuracy until the declared species, "
-            "creator, and sample coverage gates are met."
-        ),
+        "interpretation": interpretation,
     }
 
 
@@ -256,12 +460,47 @@ def main() -> None:
         "--output-path",
         default="data/vision/field_benchmark.json",
     )
+    parser.add_argument(
+        "--reference-mode",
+        choices=REFERENCE_MODES,
+        default="sprite_only",
+        help=(
+            "sprite_only=in-game embeddings only (legacy). "
+            "physical_loo=leave-one-out field prototypes (merch accuracy lever)."
+        ),
+    )
+    parser.add_argument(
+        "--ocr-kinds",
+        default="",
+        help=(
+            "Comma-separated object kinds that may use OCR fusion. "
+            "Empty keeps OCR for all kinds. "
+            f"Recommended with physical_loo: {','.join(sorted(TEXT_OCR_OBJECT_KINDS))}"
+        ),
+    )
+    parser.add_argument(
+        "--ocr-text-kinds-only",
+        action="store_true",
+        help=f"Shortcut for --ocr-kinds {','.join(sorted(TEXT_OCR_OBJECT_KINDS))}",
+    )
     args = parser.parse_args()
+    ocr_kinds: frozenset[str] | None
+    if args.ocr_text_kinds_only:
+        ocr_kinds = TEXT_OCR_OBJECT_KINDS
+    elif str(args.ocr_kinds).strip():
+        ocr_kinds = frozenset(
+            part.strip() for part in str(args.ocr_kinds).split(",") if part.strip()
+        )
+    else:
+        ocr_kinds = None
+
     result = benchmark_field_photos(
         db_path=PROJECT_ROOT / args.db_path,
         model_path=PROJECT_ROOT / args.model_path,
         manifest_path=PROJECT_ROOT / args.manifest_path,
         output_path=PROJECT_ROOT / args.output_path,
+        reference_mode=args.reference_mode,
+        ocr_object_kinds=ocr_kinds,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

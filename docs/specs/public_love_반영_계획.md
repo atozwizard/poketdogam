@@ -134,7 +134,7 @@ Top-3 90% 조건을 모두 충족하기 전에는 `false`를 유지한다.
 | 항목 | 명세 |
 |---|---|
 | Phase A | **완료** — 저장 탭에 세대별 수집률(보유 종 / 세대 종수), 진행 바, 개별 삭제 |
-| Phase B | 공유 카드: 한글 이름 + 세대 뱃지 + 수집 수 — **공식 아트·스프라이트 없음** |
+| Phase B | **완료(2026-12-08)** — 공유 카드 PNG: 수집 종수 + 세대 뱃지. **공식 아트·스프라이트 없음** |
 | 데이터 | 로컬 `localStorage` 컬렉션 + dex 세대 맵 (서버 업로드 없음) |
 | Acceptance | 360px에서 세대 진행률 가독; 공유 이미지에 공식 미디어 0 |
 
@@ -161,7 +161,7 @@ Top-3 90% 조건을 모두 충족하기 전에는 `false`를 유지한다.
 | 항목 | 명세 |
 |---|---|
 | 유지 | 360px, 터치 타깃, 저조도 안내, Android 카드명 밴드 |
-| Next | 중급 Android 실기기 체크리스트 1회 통과 (CameraX → Top-3 → 저장) |
+| Next | 중급 Android 실기기 체크리스트 1회 통과 (CameraX → Top-3 → 저장) — **2026-12-08 사용자 요청으로 일시 보류** |
 | Acceptance | `mobile_touch_target`, Android lint/test APK 게이트; 실기기 체크 로그 1건 |
 
 ---
@@ -184,7 +184,7 @@ Top-3 90% 조건을 모두 충족하기 전에는 `false`를 유지한다.
 
 | Day/Week | 작업 |
 |---|---|
-| W1 | 인기 150종 리스트 고정 → campaign JSON; open+기여 인제스트 집중 |
+| W1 | **인기 150종 리스트 고정 완료** (`popular_core_species.json`) → campaign JSON(`week`/`targets`/`howto`); open+기여 인제스트 집중 |
 | W2–3 | review/promote 루프; creators≥30 목표 |
 | W4 | field index 재빌드 + field bench 스냅샷; UI에 실물 커버 종수 표기(L9) |
 

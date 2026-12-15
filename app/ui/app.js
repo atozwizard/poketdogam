@@ -22,6 +22,8 @@ const elements = {
   candidateList: document.querySelector("#candidateList"),
   detailEmpty: document.querySelector("#detailEmpty"),
   detailCard: document.querySelector("#detailCard"),
+  detailArtwork: document.querySelector("#detailArtwork"),
+  detailStamp: document.querySelector("#detailStamp"),
   detailNumber: document.querySelector("#detailNumber"),
   detailName: document.querySelector("#detailName"),
   detailEnglish: document.querySelector("#detailEnglish"),
@@ -37,7 +39,9 @@ const elements = {
   typeMatchups: document.querySelector("#typeMatchups"),
   evolutionList: document.querySelector("#evolutionList"),
   saveButton: document.querySelector("#saveButton"),
+  detailCryButton: document.querySelector("#detailCryButton"),
   detailNarrationButton: document.querySelector("#detailNarrationButton"),
+  detailAutoAudio: document.querySelector("#detailAutoAudio"),
   saveHint: document.querySelector("#saveHint"),
   chatLog: document.querySelector("#chatLog"),
   chatInput: document.querySelector("#chatInput"),
@@ -61,6 +65,7 @@ const elements = {
   collectionCount: document.querySelector("#collectionCount"),
   generationProgress: document.querySelector("#generationProgress"),
   collectionFilter: document.querySelector("#collectionFilter"),
+  shareCardButton: document.querySelector("#shareCardButton"),
   exportButton: document.querySelector("#exportButton"),
   clearDataButton: document.querySelector("#clearDataButton"),
   qualitySummary: document.querySelector("#qualitySummary"),
@@ -84,7 +89,11 @@ const appState = {
   cameraQualityTimer: null,
   collectionQuery: "",
   voiceStyle: "electric_device",
+  localTtsAvailable: false,
   audioContext: null,
+  currentCryAudio: null,
+  currentTtsAudio: null,
+  currentNarrationAudio: null,
   autoNarration: localStorage.getItem("poketdogam.autoNarration") === "true",
   sessionId: localStorage.getItem("poketdogam.sessionId") || null,
 };
@@ -222,6 +231,7 @@ elements.collectionFilter.addEventListener("input", () => {
   appState.collectionQuery = elements.collectionFilter.value.trim().toLowerCase();
   renderCollection();
 });
+elements.shareCardButton.addEventListener("click", downloadShareCard);
 elements.exportButton.addEventListener("click", exportLocalData);
 elements.clearDataButton.addEventListener("click", clearLocalData);
 
@@ -247,6 +257,7 @@ elements.saveButton.addEventListener("click", () => {
     last_saved_at: now,
     favorite: Boolean(existing?.favorite),
     generation: Number(appState.detail.generation || generationForPokemonId(appState.detail.pokemon_id)) || null,
+    artwork_url: appState.detail.artwork_url || "",
   };
   appState.collection = [
     saved,
@@ -275,12 +286,36 @@ document.querySelectorAll("[data-voice-style]").forEach((button) => {
 
 elements.voicePreviewButton.addEventListener("click", previewVoice);
 elements.voiceStopButton.addEventListener("click", stopVoice);
+elements.detailCryButton.addEventListener("click", () => {
+  if (!appState.detail?.cry_url) {
+    showToast("이 포켓몬의 울음소리 주소가 없습니다.");
+    return;
+  }
+  playPokemonCry(appState.detail.cry_url, appState.detail.name_ko);
+});
 elements.detailNarrationButton.addEventListener("click", () => loadNarration(true));
-elements.autoNarration.checked = appState.autoNarration;
-elements.autoNarration.addEventListener("change", () => {
-  appState.autoNarration = elements.autoNarration.checked;
+
+function syncAutoAudioCheckboxes(checked) {
+  appState.autoNarration = Boolean(checked);
   localStorage.setItem("poketdogam.autoNarration", String(appState.autoNarration));
-  showToast(appState.autoNarration ? "폼 확정 후 자동 낭독을 켰습니다." : "자동 낭독을 껐습니다.");
+  if (elements.autoNarration) {
+    elements.autoNarration.checked = appState.autoNarration;
+  }
+  if (elements.detailAutoAudio) {
+    elements.detailAutoAudio.checked = appState.autoNarration;
+  }
+}
+
+syncAutoAudioCheckboxes(appState.autoNarration);
+[elements.autoNarration, elements.detailAutoAudio].filter(Boolean).forEach((checkbox) => {
+  checkbox.addEventListener("change", () => {
+    syncAutoAudioCheckboxes(checkbox.checked);
+    showToast(
+      appState.autoNarration
+        ? "인식 확정 시 울음소리·로토무 안내 자동 재생을 켰습니다."
+        : "자동 재생을 껐습니다.",
+    );
+  });
 });
 
 async function scanText() {
@@ -572,7 +607,14 @@ async function loadDetail(formId) {
     elements.datasetVersion.textContent = appState.detail.source_meta?.dataset_version || "unknown";
     renderDetail();
     if (appState.confirmed) {
-      await loadNarration(appState.autoNarration);
+      if (appState.autoNarration) {
+        if (appState.detail?.cry_url) {
+          await playPokemonCry(appState.detail.cry_url, appState.detail.name_ko);
+        }
+        await loadNarration(true);
+      } else {
+        await loadNarration(false);
+      }
     }
   } catch (error) {
     appState.detail = null;
@@ -770,6 +812,7 @@ function renderCandidates() {
       const evidenceLabel = evidence.join(" · ") || candidate.match_reason || "-";
       return `
         <button class="candidate-item${selected}" type="button" data-form-id="${candidate.form_id}">
+          ${artworkTag(candidate.artwork_url, candidate.name_ko)}
           <span class="candidate-main">
             <span>
               <span class="candidate-name">${index + 1}. ${escapeHtml(candidate.name_ko)} · ${escapeHtml(form)}</span>
@@ -805,12 +848,14 @@ function renderDetail() {
     elements.detailEmpty.hidden = false;
     elements.detailCard.hidden = true;
     elements.saveButton.disabled = true;
+    elements.detailCryButton.disabled = true;
     elements.detailNarrationButton.disabled = true;
     return;
   }
 
   elements.detailEmpty.hidden = true;
   elements.detailCard.hidden = false;
+  showArtwork(elements.detailArtwork, elements.detailStamp, detail.artwork_url, detail.name_ko);
   elements.detailNumber.textContent =
     Number(detail.pokemon_id) > 0
       ? `No.${String(detail.pokemon_id).padStart(4, "0")}`
@@ -831,6 +876,7 @@ function renderDetail() {
   renderTypeMatchups(detail);
   renderEvolutions(detail.evolutions || []);
   elements.saveButton.disabled = !appState.confirmed;
+  elements.detailCryButton.disabled = !detail.cry_url;
   elements.detailNarrationButton.disabled = !appState.confirmed;
   elements.saveButton.textContent = appState.confirmed ? "컬렉션 저장" : "후보 확정 필요";
   elements.saveHint.hidden = appState.confirmed;
@@ -921,6 +967,7 @@ function renderCollection() {
       return `
         <div class="collection-item">
           <button class="collection-open" type="button" data-open-form="${item.form_id}">
+          ${artworkTag(item.artwork_url, item.name_ko)}
           <span class="candidate-main">
             <span>
               <span class="candidate-name">No.${String(item.pokemon_id).padStart(4, "0")} ${escapeHtml(item.name_ko)}</span>
@@ -1046,12 +1093,18 @@ async function loadVoiceStatus() {
       throw new Error(`voice status failed: ${response.status}`);
     }
     const data = await response.json();
+    appState.localTtsAvailable = Boolean(data.local_tts_available);
     elements.voiceStatus.textContent = data.stage || "preview";
     elements.voiceMode.textContent = data.runtime || "browser";
-    elements.voicePolicy.textContent = data.original_ai_voice_allowed ? "독자 합성" : "대기";
+    elements.voicePolicy.textContent = data.local_tts_available
+      ? "로컬 TTS"
+      : data.original_ai_voice_allowed
+        ? "독자 합성"
+        : "대기";
     elements.voiceStatus.classList.toggle("is-live", Boolean(data.original_ai_voice_allowed));
     elements.voiceStatus.classList.toggle("is-waiting", !data.original_ai_voice_allowed);
   } catch (error) {
+    appState.localTtsAvailable = false;
     elements.voiceStatus.textContent = "offline";
     elements.voiceMode.textContent = "unavailable";
     elements.voiceStatus.classList.add("is-waiting");
@@ -1076,7 +1129,11 @@ async function loadNarration(autoPlay = false) {
     }
     elements.voiceScript.value = data.narration_text;
     if (autoPlay) {
-      await previewVoice();
+      if (data.narration_audio_url) {
+        await playLocalNarrationAudio(data.narration_audio_url, () => previewVoice());
+      } else {
+        await previewVoice();
+      }
     }
   } catch (error) {
     showToast(error.message);
@@ -1118,7 +1175,99 @@ async function previewVoice() {
   }
 }
 
-function playSpeechPreview(data) {
+/**
+ * 재생 중인 로컬 TTS 오디오를 중단하고 객체 URL을 정리한다.
+ */
+function stopTtsAudio() {
+  if (appState.currentTtsAudio) {
+    appState.currentTtsAudio.pause();
+    appState.currentTtsAudio.currentTime = 0;
+    appState.currentTtsAudio = null;
+  }
+}
+
+/**
+ * 재생 중인 사전 렌더링 로컬 낭독 오디오를 중단한다.
+ */
+function stopNarrationAudio() {
+  if (appState.currentNarrationAudio) {
+    appState.currentNarrationAudio.pause();
+    appState.currentNarrationAudio.currentTime = 0;
+    appState.currentNarrationAudio = null;
+  }
+}
+
+/**
+ * 사전 렌더링된 로컬 한국어 낭독 오디오를 HTML5 Audio로 우선 재생하고,
+ * 재생 실패 시 로컬 TTS(/v1/voice/tts) 또는 브라우저 speechSynthesis로 폴백한다.
+ *
+ * @param {string} audioUrl - 로컬 낭독 오디오 API 주소(/v1/voice/narration-audio/{id})
+ * @param {() => Promise<void> | void} fallbackFn - 오류 시 실행할 폴백 함수
+ * @returns {Promise<boolean>} 로컬 오디오 재생 성공 여부
+ */
+function playLocalNarrationAudio(audioUrl, fallbackFn) {
+  stopNarrationAudio();
+  stopTtsAudio();
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  return new Promise((resolve) => {
+    const audio = new Audio(audioUrl);
+    audio.volume = 0.92;
+    appState.currentNarrationAudio = audio;
+    playElectricPing("start");
+    elements.voiceStatus.textContent = "speaking";
+    elements.voiceStatus.classList.add("is-live");
+
+    let settled = false;
+    const cleanup = () => {
+      if (appState.currentNarrationAudio === audio) {
+        appState.currentNarrationAudio = null;
+      }
+    };
+    const triggerFallback = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      if (typeof fallbackFn === "function") {
+        Promise.resolve(fallbackFn()).finally(() => resolve(false));
+      } else {
+        resolve(false);
+      }
+    };
+
+    audio.addEventListener(
+      "ended",
+      () => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        elements.voiceStatus.textContent = "preview";
+        playElectricPing("end");
+        resolve(true);
+      },
+      { once: true },
+    );
+    audio.addEventListener("error", triggerFallback, { once: true });
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(triggerFallback);
+    }
+  });
+}
+
+/**
+ * 브라우저 기본 speechSynthesis(ko-KR)로 안내 문장을 낭독한다.
+ *
+ * @param {{ preview_text: string, pitch?: number, speed?: number }} data
+ */
+function speakWithBrowserSynthesis(data) {
   if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
     elements.voiceStatus.textContent = "unsupported";
     showToast("이 브라우저는 음성 프리뷰를 지원하지 않습니다.");
@@ -1153,7 +1302,160 @@ function playSpeechPreview(data) {
   window.speechSynthesis.speak(utterance);
 }
 
+/**
+ * 로컬 TTS 프록시(/v1/voice/tts)가 활성화된 경우 우선 시도하고,
+ * 비활성이거나 실패하면 즉시 브라우저 speechSynthesis로 폴백한다.
+ *
+ * @param {{ preview_text: string, style?: string, pitch?: number, speed?: number }} data
+ */
+async function playSpeechPreview(data) {
+  stopNarrationAudio();
+  stopTtsAudio();
+  if (!appState.localTtsAvailable) {
+    speakWithBrowserSynthesis(data);
+    return;
+  }
+
+  try {
+    const response = await fetch("/v1/voice/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: data.preview_text,
+        style: data.style || appState.voiceStyle,
+        pitch: Number(data.pitch) || 1.16,
+        speed: Number(data.speed) || 1.05,
+      }),
+    });
+    if (!response.ok) {
+      speakWithBrowserSynthesis(data);
+      return;
+    }
+
+    const blob = await response.blob();
+    const audioUrl = URL.createObjectURL(blob);
+    const audio = new Audio(audioUrl);
+    audio.volume = 0.92;
+    appState.currentTtsAudio = audio;
+    playElectricPing("start");
+    elements.voiceStatus.textContent = "speaking";
+    elements.voiceStatus.classList.add("is-live");
+
+    const cleanup = () => {
+      URL.revokeObjectURL(audioUrl);
+      if (appState.currentTtsAudio === audio) {
+        appState.currentTtsAudio = null;
+      }
+    };
+
+    audio.addEventListener(
+      "ended",
+      () => {
+        cleanup();
+        elements.voiceStatus.textContent = "preview";
+        playElectricPing("end");
+      },
+      { once: true },
+    );
+    audio.addEventListener(
+      "error",
+      () => {
+        cleanup();
+        speakWithBrowserSynthesis(data);
+      },
+      { once: true },
+    );
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        cleanup();
+        speakWithBrowserSynthesis(data);
+      });
+    }
+  } catch (error) {
+    speakWithBrowserSynthesis(data);
+  }
+}
+
+/**
+ * 재생 중인 포켓몬 울음소리 오디오를 중단한다.
+ */
+function stopCryAudio() {
+  if (appState.currentCryAudio) {
+    appState.currentCryAudio.pause();
+    appState.currentCryAudio.currentTime = 0;
+    appState.currentCryAudio = null;
+  }
+  if (elements.detailCryButton) {
+    elements.detailCryButton.textContent = "울음소리 듣기";
+  }
+}
+
+/**
+ * PokeAPI 공식 게임 울음소리(.ogg) 외부 URL을 HTML5 Audio로 재생한다.
+ * 브라우저 정책이나 네트워크 오류로 재생이 차단되면 안내 메시지를 표시하고 false를 반환한다.
+ *
+ * @param {string} cryUrl - 외부 .ogg 오디오 주소
+ * @param {string} [pokemonName] - 안내 문구용 포켓몬 이름
+ * @returns {Promise<boolean>} 재생 완료 여부
+ */
+function playPokemonCry(cryUrl, pokemonName = "") {
+  stopCryAudio();
+  if (!cryUrl) {
+    showToast("이 포켓몬의 울음소리 주소가 없습니다.");
+    return Promise.resolve(false);
+  }
+
+  return new Promise((resolve) => {
+    const audio = new Audio(cryUrl);
+    audio.volume = 0.85;
+    appState.currentCryAudio = audio;
+    if (elements.detailCryButton) {
+      elements.detailCryButton.textContent = "울음소리 재생 중...";
+    }
+
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      if (appState.currentCryAudio === audio) {
+        appState.currentCryAudio = null;
+      }
+      if (elements.detailCryButton) {
+        elements.detailCryButton.textContent = "울음소리 듣기";
+      }
+      resolve(ok);
+    };
+
+    audio.addEventListener("ended", () => finish(true), { once: true });
+    audio.addEventListener(
+      "error",
+      () => {
+        showToast(
+          `${pokemonName ? `${pokemonName} ` : ""}울음소리(.ogg)를 재생하지 못했습니다. 브라우저 코덱 또는 네트워크 상태를 확인하세요.`,
+        );
+        finish(false);
+      },
+      { once: true },
+    );
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        showToast("브라우저 자동 재생 정책 또는 코덱 제한으로 울음소리(.ogg) 재생이 차단되었습니다.");
+        finish(false);
+      });
+    }
+  });
+}
+
 function stopVoice() {
+  stopCryAudio();
+  stopNarrationAudio();
+  stopTtsAudio();
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
@@ -1345,6 +1647,68 @@ async function readJsonResponse(response) {
   return payload;
 }
 
+function downloadShareCard() {
+  const uniqueSpecies = new Set(
+    appState.collection
+      .map((item) => Number(item.pokemon_id))
+      .filter((pokemonId) => Number.isInteger(pokemonId) && pokemonId > 0),
+  );
+  if (!uniqueSpecies.size) {
+    showToast("공유할 수집 종이 없습니다. 먼저 후보를 확정해 저장하세요.");
+    return;
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 720;
+  canvas.height = 420;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    showToast("공유 카드를 만들 수 없습니다.");
+    return;
+  }
+
+  const gradient = context.createLinearGradient(0, 0, 720, 420);
+  gradient.addColorStop(0, "#f4f4f6");
+  gradient.addColorStop(1, "#dfe7ef");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#1c1c1e";
+  context.fillRect(28, 28, 664, 364);
+  context.fillStyle = "#ffffff";
+  context.fillRect(40, 40, 640, 340);
+
+  context.fillStyle = "#1c1c1e";
+  context.font = "700 28px 'Noto Sans KR', sans-serif";
+  context.fillText("로토무폰 · 내 포켓도감", 64, 96);
+  context.font = "600 42px 'Noto Sans KR', sans-serif";
+  context.fillText(`${uniqueSpecies.size}종 수집`, 64, 160);
+  context.font = "500 22px 'Noto Sans KR', sans-serif";
+  context.fillStyle = "#3a3a3c";
+  context.fillText("이름·세대 뱃지만 표시 · 공식 일러스트 미포함", 64, 210);
+
+  let x = 64;
+  Object.keys(generationTotals).forEach((generation) => {
+    const collected = appState.collection.filter(
+      (item) => Number(item.generation || generationForPokemonId(item.pokemon_id)) === Number(generation),
+    );
+    const species = new Set(collected.map((item) => Number(item.pokemon_id))).size;
+    context.fillStyle = "#00aeb5";
+    context.fillRect(x, 250, 108, 72);
+    context.fillStyle = "#ffffff";
+    context.font = "700 18px 'Noto Sans KR', sans-serif";
+    context.fillText(`${generation}세대`, x + 16, 280);
+    context.font = "600 22px 'Noto Sans KR', sans-serif";
+    context.fillText(`${species}종`, x + 16, 308);
+    x += 120;
+  });
+
+  const link = document.createElement("a");
+  link.download = `poketdogam-share-${new Date().toISOString().slice(0, 10)}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+  showToast("공유 카드를 저장했습니다. 공식 일러스트는 넣지 않았습니다.");
+}
+
 function exportLocalData() {
   const payload = {
     exported_at: new Date().toISOString(),
@@ -1444,6 +1808,29 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+function artworkTag(url, name) {
+  if (!url) {
+    return "";
+  }
+  return `<img class="species-art" src="${escapeHtml(url)}" alt="${escapeHtml(name)} 공식 일러스트">`;
+}
+
+function showArtwork(image, fallback, url, name) {
+  if (!image || !fallback) {
+    return;
+  }
+  if (url) {
+    image.hidden = false;
+    image.src = url;
+    image.alt = `${name} 공식 일러스트`;
+    fallback.hidden = true;
+    return;
+  }
+  image.hidden = true;
+  image.removeAttribute("src");
+  fallback.hidden = false;
 }
 
 window.addEventListener("pagehide", stopCamera);

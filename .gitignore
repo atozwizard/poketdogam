@@ -11,6 +11,15 @@ dist/
 build/
 android/.gradle/
 data/raw/
+data/local_audio/
+data/local_models/
+android/local_models/**
+!android/local_models/README.md
+android/app/src/main/assets/local_audio/**/*.mp3
+android/app/src/main/assets/local_audio/**/*.wav
+android/app/src/main/assets/local_audio/**/*.ogg
+android/app/src/main/assets/local_audio/**/*.m4a
+**/*.gguf
 data/sessions.sqlite
 data/sessions_demo.sqlite
 data/observability.sqlite
@@ -20,3 +29,4 @@ data/vision/*.err
 data/vision/rebuild_*.out
 data/vision/*.partial
 data/vision/*_probe.json
+data/vision/*.run.out

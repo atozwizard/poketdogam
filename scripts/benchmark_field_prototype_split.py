@@ -46,7 +46,7 @@ def benchmark_field_prototype_split(
     prototype_meta: list[dict[str, object]] = []
     for index, item in enumerate(train, start=1):
         image_bytes = (PROJECT_ROOT / str(item["local_path"])).read_bytes()
-        views = matcher._embed_views(image_bytes, include_grid=True)
+        views = matcher._embed_views(image_bytes, include_grid=False)
         for view_index, view in enumerate(views):
             prototype_vectors.append(np.asarray(view, dtype=np.float32))
             prototype_meta.append(
@@ -70,7 +70,7 @@ def benchmark_field_prototype_split(
         image_bytes = (PROJECT_ROOT / str(item["local_path"])).read_bytes()
         started = time.perf_counter()
         query_views = np.asarray(
-            matcher._embed_views(image_bytes, include_grid=True),
+            matcher._embed_views(image_bytes, include_grid=False),
             dtype=np.float32,
         )
         official_scores = (official_matrix @ query_views.T).max(axis=1)

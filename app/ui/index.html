@@ -22,10 +22,10 @@
             <img class="rotom-device" src="/ui/assets/rotom-core.svg" alt="">
           </div>
           <div class="lid-copy">
-            <p class="eyebrow">Local Scan PoC · 1–9세대</p>
+            <p class="eyebrow">로토무폰 · 1–9세대</p>
             <h1>포켓도감</h1>
             <p id="rotomLine" class="rotom-line">카드·인형·굿즈·스크린샷, 어떤 세대든 선명하게 보여줘-로.</p>
-            <span class="poc-badge">비상업 PoC · 정식 라이선스 신청 전 · 공식 미디어 미포함</span>
+            <span class="poc-badge">개인용 · 맞춘 종의 공식 일러스트를 표시</span>
           </div>
           <dl class="system-meta">
             <div>
@@ -148,7 +148,7 @@
                   <dd id="fieldEvidence">표본 범위 확인 중</dd>
                 </div>
               </dl>
-              <small>공식 미디어는 제품 UI에 포함하지 않습니다.</small>
+              <small>일러스트 주소는 로컬 PokeAPI 캐시에서 읽습니다. 그림 파일은 이 저장소에 넣지 않습니다.</small>
             </aside>
           </section>
 
@@ -162,7 +162,8 @@
             <div id="detailEmpty" class="empty-state">확정된 포켓몬이 없습니다.</div>
             <article id="detailCard" class="detail-card" hidden>
               <div class="detail-hero">
-                <img src="/ui/assets/rotom-core.svg" alt="" class="detail-stamp">
+                <img id="detailArtwork" class="detail-artwork" alt="" hidden>
+                <img id="detailStamp" src="/ui/assets/rotom-core.svg" alt="" class="detail-stamp">
                 <div>
                   <p class="dex-number" id="detailNumber">No.---</p>
                   <h3 id="detailName">-</h3>
@@ -190,12 +191,21 @@
                 <strong>데이터 사용 범위</strong>
                 <span id="detailSource">-</span>
                 <span id="detailUpdated">-</span>
-                <span>사실 필드 기반 비상업 PoC · 공식 미디어 미포함</span>
+                <span>사실 필드와 함께, 맞춘 종의 공식 일러스트를 표시합니다.</span>
               </aside>
               <button id="saveButton" class="secondary-command full-width" type="button">컬렉션 저장</button>
-              <button id="detailNarrationButton" class="primary-command full-width" type="button">
-                로토무 설명 듣기
-              </button>
+              <div class="detail-audio-actions">
+                <button id="detailCryButton" class="secondary-command" type="button" disabled>
+                  울음소리 듣기
+                </button>
+                <button id="detailNarrationButton" class="primary-command" type="button" disabled>
+                  로토무 설명 듣기
+                </button>
+              </div>
+              <label class="auto-narration-option" for="detailAutoAudio">
+                <input id="detailAutoAudio" type="checkbox">
+                <span>인식 시 울음소리·로토무 안내 자동 재생</span>
+              </label>
               <p id="saveHint" class="save-hint">후보를 확정하면 저장할 수 있습니다.</p>
             </article>
           </section>
@@ -242,7 +252,7 @@
               <textarea id="voiceScript" spellcheck="false">분석 완료다-로. 로컬 도감 메모리와 연결됐다-로.</textarea>
               <label class="auto-narration-option" for="autoNarration">
                 <input id="autoNarration" type="checkbox">
-                <span>정확한 폼 확정 후 자동 낭독</span>
+                <span>인식 시 울음소리·로토무 안내 자동 재생</span>
               </label>
               <div class="segmented-row" role="group" aria-label="보이스 스타일">
                 <button class="voice-option is-active" type="button" data-voice-style="electric_device">전기</button>
@@ -283,6 +293,7 @@
             </section>
             <div class="collection-tools">
               <input id="collectionFilter" type="search" placeholder="저장한 이름·타입 검색" aria-label="컬렉션 검색">
+              <button id="shareCardButton" class="secondary-command" type="button">공유 카드</button>
               <button id="exportButton" class="secondary-command" type="button">내보내기</button>
               <button id="clearDataButton" class="danger-command" type="button">내 데이터 삭제</button>
             </div>

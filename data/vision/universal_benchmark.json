@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "benchmark": "universal_all_generation_multi_media_recognition",
-  "created_at": "2026-08-02T01:49:02+00:00",
+  "created_at": "2026-12-09T05:04:12+00:00",
   "model_id": "mediapipe-mobilenet-v3-small-float32",
   "scope": {
     "generations": [
@@ -43,16 +43,16 @@
   },
   "corpus": {
     "in_game_species_count": 1025,
-    "in_game_reference_count": 4878,
-    "field_species_count": 28,
-    "field_reference_count": 91,
-    "field_creator_count": 20,
+    "in_game_reference_count": 32144,
+    "field_species_count": 101,
+    "field_reference_count": 174,
+    "field_creator_count": 32,
     "field_object_kind_counts": {
-      "figure_or_toy": 76,
-      "card": 2,
-      "plush": 7,
-      "user_screenshot": 5,
-      "goods": 1
+      "figure_or_toy": 137,
+      "card": 4,
+      "plush": 24,
+      "user_screenshot": 7,
+      "goods": 2
     },
     "media_kinds_present": [
       "card",
@@ -64,7 +64,7 @@
       "user_screenshot"
     ],
     "media_kind_count": 7,
-    "total_recognizable_samples": 4969
+    "total_recognizable_samples": 32318
   },
   "target": {
     "metric": "species_recall_at_3",
@@ -74,86 +74,151 @@
   },
   "aggregate": {
     "query_count": 3075,
-    "species_recall_at_1": 0.8189,
-    "species_recall_at_3": 0.918,
-    "form_recall_at_1": 0.8081,
-    "form_recall_at_3": 0.9112
+    "species_recall_at_1": 0.9473,
+    "species_recall_at_3": 0.9896,
+    "form_recall_at_1": 0.9415,
+    "form_recall_at_3": 0.9883
   },
   "cross_generation_aggregate": {
     "query_count": 3075,
-    "species_recall_at_1": 0.5906,
-    "species_recall_at_3": 0.6963,
+    "species_recall_at_1": 0.8546,
+    "species_recall_at_3": 0.9385,
     "form_recall_at_1": 0.0,
     "form_recall_at_3": 0.0
+  },
+  "cross_generation_by_generation": {
+    "1": {
+      "query_count": 453,
+      "species_recall_at_1": 0.872,
+      "species_recall_at_3": 0.9448,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "2": {
+      "query_count": 300,
+      "species_recall_at_1": 0.8667,
+      "species_recall_at_3": 0.9367,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "3": {
+      "query_count": 405,
+      "species_recall_at_1": 0.8938,
+      "species_recall_at_3": 0.9679,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "4": {
+      "query_count": 321,
+      "species_recall_at_1": 0.8442,
+      "species_recall_at_3": 0.9377,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "5": {
+      "query_count": 468,
+      "species_recall_at_1": 0.8697,
+      "species_recall_at_3": 0.9487,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "6": {
+      "query_count": 216,
+      "species_recall_at_1": 0.8519,
+      "species_recall_at_3": 0.9491,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "7": {
+      "query_count": 264,
+      "species_recall_at_1": 0.7955,
+      "species_recall_at_3": 0.8864,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "8": {
+      "query_count": 288,
+      "species_recall_at_1": 0.8056,
+      "species_recall_at_3": 0.9132,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "9": {
+      "query_count": 360,
+      "species_recall_at_1": 0.8528,
+      "species_recall_at_3": 0.9389,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    }
   },
   "by_generation": {
     "1": {
       "query_count": 453,
-      "species_recall_at_1": 0.8985,
-      "species_recall_at_3": 0.9669,
-      "form_recall_at_1": 0.8918,
-      "form_recall_at_3": 0.9625
+      "species_recall_at_1": 0.9316,
+      "species_recall_at_3": 0.9868,
+      "form_recall_at_1": 0.9249,
+      "form_recall_at_3": 0.9868
     },
     "2": {
       "query_count": 300,
-      "species_recall_at_1": 0.7867,
-      "species_recall_at_3": 0.9167,
-      "form_recall_at_1": 0.78,
-      "form_recall_at_3": 0.91
+      "species_recall_at_1": 0.9533,
+      "species_recall_at_3": 0.9833,
+      "form_recall_at_1": 0.9533,
+      "form_recall_at_3": 0.9833
     },
     "3": {
       "query_count": 405,
-      "species_recall_at_1": 0.8889,
-      "species_recall_at_3": 0.9506,
-      "form_recall_at_1": 0.8815,
-      "form_recall_at_3": 0.9481
+      "species_recall_at_1": 0.958,
+      "species_recall_at_3": 0.9975,
+      "form_recall_at_1": 0.9556,
+      "form_recall_at_3": 0.9975
     },
     "4": {
       "query_count": 321,
-      "species_recall_at_1": 0.8193,
-      "species_recall_at_3": 0.9065,
-      "form_recall_at_1": 0.8162,
-      "form_recall_at_3": 0.9034
+      "species_recall_at_1": 0.9533,
+      "species_recall_at_3": 0.9844,
+      "form_recall_at_1": 0.9533,
+      "form_recall_at_3": 0.9813
     },
     "5": {
       "query_count": 468,
-      "species_recall_at_1": 0.8483,
-      "species_recall_at_3": 0.9295,
-      "form_recall_at_1": 0.8483,
-      "form_recall_at_3": 0.9274
+      "species_recall_at_1": 0.9423,
+      "species_recall_at_3": 0.9936,
+      "form_recall_at_1": 0.9402,
+      "form_recall_at_3": 0.9936
     },
     "6": {
       "query_count": 216,
-      "species_recall_at_1": 0.8333,
-      "species_recall_at_3": 0.9398,
-      "form_recall_at_1": 0.787,
-      "form_recall_at_3": 0.912
+      "species_recall_at_1": 0.9815,
+      "species_recall_at_3": 1.0,
+      "form_recall_at_1": 0.9583,
+      "form_recall_at_3": 0.9954
     },
     "7": {
       "query_count": 264,
-      "species_recall_at_1": 0.75,
-      "species_recall_at_3": 0.8864,
-      "form_recall_at_1": 0.7197,
-      "form_recall_at_3": 0.8674
+      "species_recall_at_1": 0.9242,
+      "species_recall_at_3": 0.9735,
+      "form_recall_at_1": 0.9167,
+      "form_recall_at_3": 0.9659
     },
     "8": {
       "query_count": 288,
-      "species_recall_at_1": 0.7431,
-      "species_recall_at_3": 0.8681,
-      "form_recall_at_1": 0.7361,
-      "form_recall_at_3": 0.8611
+      "species_recall_at_1": 0.9549,
+      "species_recall_at_3": 0.9896,
+      "form_recall_at_1": 0.9514,
+      "form_recall_at_3": 0.9896
     },
     "9": {
       "query_count": 360,
-      "species_recall_at_1": 0.7306,
-      "species_recall_at_3": 0.8667,
-      "form_recall_at_1": 0.7194,
-      "form_recall_at_3": 0.8639
+      "species_recall_at_1": 0.9417,
+      "species_recall_at_3": 0.9944,
+      "form_recall_at_1": 0.9278,
+      "form_recall_at_3": 0.9944
     }
   },
   "latency_ms": {
-    "p50": 35.45,
-    "p95": 43.17
+    "p50": 29.84,
+    "p95": 41.02
   },
   "interpretation": "In-game transform holdout over all Generation 1–9 base forms. The product does not know the target generation, so certification uses cross_generation_aggregate. aggregate and by_generation use a target-generation hint and are laboratory diagnostics only. Physical photos, cards, plush, and goods are not evaluated by this benchmark. Source images are temporary; product UI still ships zero official media."
 }

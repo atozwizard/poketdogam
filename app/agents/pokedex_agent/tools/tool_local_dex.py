@@ -16,6 +16,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.agents.pokedex_agent.matching import rank_aliases
 from app.config.settings import get_settings
+from app.dex.official_artwork import cry_url_for_pokemon, official_artwork_url
 from app.schemas.domain import ScanCandidate
 
 
@@ -98,6 +99,8 @@ class LocalDexStore:
                     confidence=match.score,
                     matched_alias=match.matched_alias,
                     match_reason=match.reason,
+                    artwork_url=detail.get("artwork_url"),
+                    cry_url=detail.get("cry_url"),
                 )
             )
         return sorted(
@@ -201,6 +204,8 @@ class LocalDexStore:
                 "record_status": row["record_status"],
                 "localization_status": row["localization_status"],
             },
+            "artwork_url": official_artwork_url(int(row["pokemon_id"]), str(row["form_name"] or "base")),
+            "cry_url": cry_url_for_pokemon(int(row["pokemon_id"])),
         }
 
     def _evolutions(self, form_id: str) -> list[dict[str, Any]]:

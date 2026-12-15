@@ -173,18 +173,26 @@ def collect_open_field_photos(
     all_generations: bool = False,
     license_type: str = "modification",
     require_photograph_category: bool = True,
+    species_ids: set[int] | None = None,
 ) -> dict[str, object]:
     species = (
         _all_generation_species(db_path)
         if all_generations
         else _generation_one_species(db_path)
     )
+    if species_ids:
+        allowed = {int(value) for value in species_ids}
+        species = [row for row in species if int(row["pokemon_id"]) in allowed]
+        if not species:
+            raise ValueError("species_ids matched no species in the selected generation scope")
     output_dir.mkdir(parents=True, exist_ok=True)
     search_queries = tuple(queries)
-    if allow_fan_pages:
-        search_queries = tuple(dict.fromkeys([*search_queries, *FAN_PAGE_QUERIES]))
-    if allow_screenshots:
-        search_queries = tuple(dict.fromkeys([*search_queries, *SCREENSHOT_QUERIES]))
+    # 빈 queries는 species-search-only 모드다. 광역 merch/fan 쿼리를 다시 붙이지 않는다.
+    if search_queries:
+        if allow_fan_pages:
+            search_queries = tuple(dict.fromkeys([*search_queries, *FAN_PAGE_QUERIES]))
+        if allow_screenshots:
+            search_queries = tuple(dict.fromkeys([*search_queries, *SCREENSHOT_QUERIES]))
     candidates = _discover_candidates(
         species,
         queries=search_queries,
@@ -197,22 +205,33 @@ def collect_open_field_photos(
     )
 
     selected = _existing_items(manifest_path)
+    # 거절·미검증 샘플은 커버리지 상한에 넣지 않는다. 넣으면 missing 종이
+    # creator_cap에 막혀 재수집되지 않는다(2026-12-09 popular-core 갭 재현).
+    countable = [
+        item
+        for item in selected
+        if item.get("benchmark_eligible") is True
+        or str(item.get("review_status") or "")
+        == "pending_visual_label_and_license_review"
+    ]
     species_counts: Counter[int] = Counter(
-        int(item["expected_pokemon_id"]) for item in selected
+        int(item["expected_pokemon_id"]) for item in countable
     )
     creator_counts: Counter[str] = Counter(
-        str(item["source_creator"]).casefold() for item in selected
+        str(item["source_creator"]).casefold() for item in countable
     )
     seen_source_ids = {str(item["source_id"]) for item in selected}
     seen_sha256 = {str(item["normalized_sha256"]) for item in selected}
     rejected: Counter[str] = Counter()
+    new_downloads = 0
     with httpx.Client(
         timeout=45.0,
         follow_redirects=True,
         headers={"User-Agent": USER_AGENT},
     ) as client:
         for candidate in candidates:
-            if len(selected) >= max_downloads:
+            # max_downloads는 이번 실행의 신규 다운로드 상한이다(기존 manifest 포함 아님).
+            if new_downloads >= max_downloads:
                 break
             source_id = str(candidate["source_id"])
             pokemon_id = int(candidate["expected_pokemon_id"])
@@ -223,7 +242,12 @@ def collect_open_field_photos(
             if species_counts[pokemon_id] >= max_per_species:
                 rejected["species_cap"] += 1
                 continue
-            if creator_counts[creator_key] >= max_per_creator:
+            # 아직 필드에 없는 종은 creator 상한을 잠시 풀어 커버리지를 연다.
+            missing_species = species_counts[pokemon_id] == 0
+            if (
+                not missing_species
+                and creator_counts[creator_key] >= max_per_creator
+            ):
                 rejected["creator_cap"] += 1
                 continue
             try:
@@ -261,8 +285,9 @@ def collect_open_field_photos(
             seen_sha256.add(digest)
             species_counts[pokemon_id] += 1
             creator_counts[creator_key] += 1
+            new_downloads += 1
             print(
-                f"downloaded {len(selected)}/{max_downloads}: "
+                f"downloaded +{new_downloads}/{max_downloads} (total {len(selected)}): "
                 f"#{pokemon_id} {candidate['expected_name_en']}",
                 file=sys.stderr,
             )
@@ -420,16 +445,22 @@ def _discover_candidates(
                     break
                 time.sleep(0.25)
         if include_species_search:
-            object_terms = [
-                "toy figure",
-                "plush",
-                "card",
-                "sticker",
-                "merch collection",
-                "fan collection",
-            ]
-            if allow_screenshots:
-                object_terms.extend(["game screenshot", "switch screenshot"])
+            # 소량 타깃 수집일 때는 검색어를 줄여 Openverse 부하를 낮춘다.
+            if len(species) <= 20:
+                object_terms = ["plush", "figure", "card", "toy"]
+                if allow_screenshots:
+                    object_terms.append("game screenshot")
+            else:
+                object_terms = [
+                    "toy figure",
+                    "plush",
+                    "card",
+                    "sticker",
+                    "merch collection",
+                    "fan collection",
+                ]
+                if allow_screenshots:
+                    object_terms.extend(["game screenshot", "switch screenshot"])
             for index, item in enumerate(species, start=1):
                 for object_term in object_terms:
                     query = f"{item['name_en']} Pokemon {object_term}"
@@ -452,8 +483,9 @@ def _discover_candidates(
                             )
                             if candidate is not None:
                                 candidates.append(candidate)
-                    time.sleep(0.15)
-                if index % 25 == 0 or index == len(species):
+                    # Openverse 429가 잦아 종별 검색 간격을 넉넉히 둔다.
+                    time.sleep(0.75)
+                if index % 5 == 0 or index == len(species):
                     print(
                         f"species searches {index}/{len(species)}: "
                         f"{len(candidates)} total candidates",
@@ -494,21 +526,36 @@ def _openverse_page(
     }
     if require_photograph_category:
         params["category"] = "photograph"
-    for attempt in range(4):
+    last_response: httpx.Response | None = None
+    for attempt in range(3):
         response = client.get(OPENVERSE_ENDPOINT, params=params)
-        if response.status_code != 429:
-            response.raise_for_status()
-            payload = response.json()
-            if not isinstance(payload, dict):
-                raise ValueError("Openverse returned a non-object response")
-            return payload
-        retry_after = min(float(response.headers.get("Retry-After", "2")), 30.0)
-        time.sleep(retry_after * (attempt + 1))
-    raise httpx.HTTPStatusError(
-        "Openverse rate limit did not recover",
-        request=response.request,
-        response=response,
+        last_response = response
+        if response.status_code == 429:
+            # 짧게 1~2회만 기다린 뒤 해당 쿼리를 건너뛰어 캠페인 전체가 멈추지 않게 한다.
+            retry_after = min(float(response.headers.get("Retry-After", "3")), 15.0)
+            time.sleep(retry_after * (attempt + 1))
+            continue
+        if response.status_code >= 500:
+            # Openverse 504 등은 1회만 짧게 재시도하고 해당 쿼리를 건너뛴다.
+            if attempt == 0:
+                time.sleep(1.0)
+                continue
+            print(
+                f"openverse skip after server errors: query={query!r} "
+                f"status={response.status_code}",
+                file=sys.stderr,
+            )
+            return {"results": [], "page_count": 0}
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError("Openverse returned a non-object response")
+        return payload
+    print(
+        f"openverse skip after rate limit: query={query!r}",
+        file=sys.stderr,
     )
+    return {"results": [], "page_count": 0}
 
 
 def _candidate_from_result(
@@ -805,7 +852,23 @@ def main() -> None:
         action="store_true",
         help="Do not restrict Openverse results to category=photograph",
     )
+    parser.add_argument(
+        "--pokemon-ids",
+        default="",
+        help="Comma-separated pokemon_id list; limits labeling/species-search scope",
+    )
+    parser.add_argument(
+        "--species-search-only",
+        action="store_true",
+        help="Skip broad merch queries and only run per-species Openverse searches",
+    )
     args = parser.parse_args()
+    species_ids = {
+        int(part.strip())
+        for part in str(args.pokemon_ids).split(",")
+        if part.strip().isdigit()
+    }
+    queries = () if args.species_search_only else DEFAULT_QUERIES
     result = collect_open_field_photos(
         db_path=PROJECT_ROOT / args.db_path,
         output_dir=PROJECT_ROOT / args.output_dir,
@@ -815,12 +878,14 @@ def main() -> None:
         max_per_species=max(1, args.max_per_species),
         max_per_creator=max(1, args.max_per_creator),
         max_downloads=max(1, args.max_downloads),
-        include_species_search=args.species_search,
+        queries=queries,
+        include_species_search=args.species_search or args.species_search_only,
         allow_fan_pages=args.allow_fan_pages,
         allow_screenshots=args.allow_screenshots,
         all_generations=args.all_generations,
         license_type=args.license_type,
         require_photograph_category=not args.allow_non_photograph_category,
+        species_ids=species_ids or None,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

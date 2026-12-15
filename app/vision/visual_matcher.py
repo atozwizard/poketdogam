@@ -10,11 +10,23 @@ import sqlite3
 from threading import Lock
 
 from app.agents.pokedex_agent.tools.tool_local_dex import resolve_project_path
+from app.dex.official_artwork import cry_url_for_pokemon, official_artwork_url
 from app.config.settings import get_settings
 from app.schemas.domain import ScanCandidate
 
 
 MODEL_ID = "mediapipe-mobilenet-v3-small-float32"
+# Primary center-crop fractions (full frame is always included separately).
+# Wider + tighter squares improve open-search without grid/corner crops that
+# inject false high cosine hits across the flat all-generation gallery.
+_CENTER_CROP_FRACTIONS = (0.85, 0.68, 0.56, 0.42)
+# Soft prior: alternate forms may look like other species; keep them searchable
+# but prefer base forms when scores are nearly tied (PL-D1 ranking, 2026-12-09).
+_NON_BASE_FORM_PENALTY = 0.01
+# MobileNetV3 embeddings are strongly anisotropic (gallery mean norm ~0.61).
+# Centering against the unsupervised gallery mean before cosine similarity
+# removes hubness without using any generation hint or labels (PL-D1, 2026-12-09).
+_MIN_CENTERING_ROWS = 32
 
 
 class VisualDexMatcher:
@@ -123,6 +135,8 @@ class VisualDexMatcher:
                     matched_alias="derived_visual_embedding",
                     match_reason="visual_embedding",
                     evidence_sources=["visual_embedding"],
+                    artwork_url=official_artwork_url(int(row["pokemon_id"]), str(row["form_name"])),
+                    cry_url=cry_url_for_pokemon(int(row["pokemon_id"])),
                 )
             )
         return candidates
@@ -166,7 +180,10 @@ class VisualDexMatcher:
         generation: int | None = None,
         include_physical: bool = True,
     ) -> list[tuple[float, sqlite3.Row]]:
-        queries = self._embed_views(image_bytes, include_grid=True)
+        # Primary views only: full frame + center squares. Grid/corner crops
+        # inject false high cosine hits in the flat all-generation gallery and
+        # also dilute generation-scoped holdout ranking (PL-D1 ablation 2026-12-09).
+        queries = self._embed_views(image_bytes, include_grid=False)
         if not queries:
             return []
         if generation is not None:
@@ -200,25 +217,156 @@ class VisualDexMatcher:
         top_k: int,
     ) -> list[tuple[float, sqlite3.Row]]:
         best_by_form: dict[str, tuple[float, sqlite3.Row]] = {}
+        similarities = self._compute_row_similarities(queries, rows)
+        for similarity, row in zip(similarities, rows):
+            if similarity is None:
+                continue
+            # Ranking score may apply a mild non-base prior; raw similarity is
+            # kept only for diagnostics via the stored row comparison below.
+            ranking_score = _ranking_similarity(
+                similarity,
+                form_name=str(row["form_name"]),
+            )
+            current = best_by_form.get(str(row["form_id"]))
+            if current is None or ranking_score > current[0]:
+                best_by_form[str(row["form_id"])] = (ranking_score, row)
+        # Collapse to one row per species so Top-K slots are not consumed by
+        # multiple forms of the same Pokémon (matches certification `_rank`).
+        ranked_forms = sorted(
+            best_by_form.values(),
+            key=lambda pair: (
+                -pair[0],
+                0 if str(pair[1]["form_name"]) == "base" else 1,
+                int(pair[1]["pokemon_id"]),
+                str(pair[1]["form_id"]),
+            ),
+        )
+        best_by_species: dict[int, tuple[float, sqlite3.Row]] = {}
+        for similarity, row in ranked_forms:
+            pokemon_id = int(row["pokemon_id"])
+            if pokemon_id not in best_by_species:
+                best_by_species[pokemon_id] = (similarity, row)
+        return list(best_by_species.values())[: max(1, top_k)]
+
+    def _compute_row_similarities(
+        self,
+        queries: list[list[float]],
+        rows: list[sqlite3.Row],
+    ) -> list[float | None]:
+        """레퍼런스 행 목록과 쿼리 뷰 임베딩 간의 최대 코사인 유사도를 계산한다.
+
+        갤러리 크기가 `_MIN_CENTERING_ROWS` 이상이면 비지도 갤러리 평균 중심화 및
+        L2 재정규화를 적용해 임베딩 이방성(hubness)을 제거한다.
+        """
+        if not rows or not queries:
+            return [None] * len(rows)
+        use_centering = len(rows) >= _MIN_CENTERING_ROWS
+        try:
+            import numpy as np
+        except ImportError:
+            np = None
+
+        if np is not None:
+            matrix_and_mean = self._get_or_build_numpy_gallery(
+                rows,
+                use_centering=use_centering,
+            )
+            if matrix_and_mean is not None:
+                ref_matrix, gallery_mean = matrix_and_mean
+                dim = ref_matrix.shape[1]
+                compatible = [q for q in queries if len(q) == dim]
+                if not compatible:
+                    return [None] * len(rows)
+                query_matrix = np.asarray(compatible, dtype=np.float32)
+                if gallery_mean is not None:
+                    query_matrix, _ = center_and_normalize_matrix(
+                        query_matrix,
+                        mean=gallery_mean,
+                    )
+                scores = (ref_matrix @ query_matrix.T).max(axis=1)
+                return [float(score) for score in scores]
+
+        # numpy가 없거나 차원이 혼재된 경우의 순수 파이썬 폴백 경로
+        references: list[array] = []
+        dims: set[int] = set()
         for row in rows:
             reference = array("f")
             reference.frombytes(row["embedding_blob"])
-            compatible_queries = [
-                query for query in queries if len(reference) == len(query)
-            ]
+            references.append(reference)
+            dims.add(len(reference))
+
+        gallery_mean_list: list[float] | None = None
+        if use_centering and len(dims) == 1:
+            dim = next(iter(dims))
+            if dim > 0:
+                acc = [0.0] * dim
+                for reference in references:
+                    for idx, value in enumerate(reference):
+                        acc[idx] += float(value)
+                inv_n = 1.0 / len(references)
+                gallery_mean_list = [value * inv_n for value in acc]
+
+        results: list[float | None] = []
+        centered_queries_cache: dict[int, list[list[float]]] = {}
+        for reference in references:
+            dim = len(reference)
+            if dim not in centered_queries_cache:
+                compatible = [q for q in queries if len(q) == dim]
+                if gallery_mean_list is not None and len(gallery_mean_list) == dim:
+                    compatible = [
+                        center_and_normalize_vector(q, gallery_mean_list)
+                        for q in compatible
+                    ]
+                centered_queries_cache[dim] = compatible
+            compatible_queries = centered_queries_cache[dim]
             if not compatible_queries:
+                results.append(None)
                 continue
-            similarity = max(
-                sum(a * b for a, b in zip(query, reference))
-                for query in compatible_queries
+            ref_vec = (
+                center_and_normalize_vector(reference, gallery_mean_list)
+                if gallery_mean_list is not None and len(gallery_mean_list) == dim
+                else reference
             )
-            current = best_by_form.get(str(row["form_id"]))
-            if current is None or similarity > current[0]:
-                best_by_form[str(row["form_id"])] = (similarity, row)
-        return sorted(
-            best_by_form.values(),
-            key=lambda pair: -pair[0],
-        )[: max(1, top_k)]
+            results.append(
+                max(
+                    sum(a * b for a, b in zip(query, ref_vec))
+                    for query in compatible_queries
+                )
+            )
+        return results
+
+    def _get_or_build_numpy_gallery(
+        self,
+        rows: list[sqlite3.Row],
+        *,
+        use_centering: bool,
+    ):
+        """레퍼런스 행 목록을 numpy 행렬(및 평균 벡터)로 변환해 캐시한다."""
+        import numpy as np
+
+        cache_key = (id(rows), len(rows), use_centering)
+        cache = getattr(self, "_numpy_gallery_cache", None)
+        if cache is not None and cache[0] == cache_key:
+            return cache[1]
+
+        vectors = [
+            np.frombuffer(row["embedding_blob"], dtype=np.float32)
+            for row in rows
+        ]
+        dims = {len(vector) for vector in vectors}
+        if len(dims) != 1 or next(iter(dims)) == 0:
+            return None
+        matrix = np.stack(vectors).astype(np.float32, copy=True)
+        if use_centering:
+            matrix, mean = center_and_normalize_matrix(matrix)
+        else:
+            mean = None
+        result = (matrix, mean)
+        try:
+            self._numpy_gallery_cache = (cache_key, result)
+        except AttributeError:
+            pass
+        return result
 
     def _embed_views(
         self,
@@ -349,14 +497,57 @@ class VisualDexMatcher:
 
 
 def _center_square_views(image) -> list[object]:
+    """가운데 정사각 크롭 뷰를 만든다(모서리 grid 제외)."""
     size = min(image.width, image.height)
     views: list[object] = []
-    for fraction in (0.68, 0.56):
+    for fraction in _CENTER_CROP_FRACTIONS:
         side = max(1, int(size * fraction))
         left = max(0, (image.width - side) // 2)
         top = max(0, (image.height - side) // 2)
         views.append(image.crop((left, top, left + side, top + side)))
     return views
+
+
+def _ranking_similarity(similarity: float, *, form_name: str) -> float:
+    """코사인 유사도에 form prior를 반영한 랭킹 점수를 반환한다."""
+    if form_name == "base":
+        return float(similarity)
+    return float(similarity) - _NON_BASE_FORM_PENALTY
+
+
+def center_and_normalize_vector(
+    vector,
+    mean: list[float],
+) -> list[float]:
+    """단일 임베딩 벡터에서 갤러리 평균을 빼고 L2 재정규화한다."""
+    centered = [float(a) - float(b) for a, b in zip(vector, mean)]
+    norm = math.sqrt(sum(value * value for value in centered))
+    if norm <= 1e-8:
+        return [float(value) for value in vector]
+    return [value / norm for value in centered]
+
+
+def center_and_normalize_matrix(matrix, *, mean=None):
+    """임베딩 행렬에서 갤러리 평균 벡터를 빼고 행별 L2 재정규화를 수행한다.
+
+    입력:
+        matrix: shape `(N, D)`의 float32 numpy 배열.
+        mean: 사전 계산된 shape `(1, D)` 또는 `(D,)` 평균 벡터. None이면 `matrix` 평균을 사용한다.
+    반환:
+        `(centered_normalized_matrix, mean_vector)` 튜플.
+    """
+    import numpy as np
+
+    arr = np.asarray(matrix, dtype=np.float32)
+    if mean is None:
+        mean_vec = arr.mean(axis=0, keepdims=True).astype(np.float32)
+    else:
+        mean_vec = np.asarray(mean, dtype=np.float32).reshape(1, -1)
+    centered = arr - mean_vec
+    norms = np.linalg.norm(centered, axis=-1, keepdims=True)
+    safe_norms = np.where(norms > 1e-8, norms, 1.0)
+    normalized = np.where(norms > 1e-8, centered / safe_norms, arr)
+    return normalized.astype(np.float32, copy=False), mean_vec
 
 
 def _grid_square_views(image) -> list[object]:

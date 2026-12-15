@@ -7,8 +7,18 @@ This module is the offline Android path for the validated PoC:
 3. EXIF correction and full/68%/56% center-view visual matching.
 4. OCR/visual score fusion into a maximum of three candidates.
 5. Explicit exact-form confirmation and local read-only `dex.sqlite` detail.
-6. Grounded type/weakness/evolution narration through Android TextToSpeech.
+6. Recognition feedback audio: local cry pack → optional PokeAPI cry URL; local
+   narration pack → Android TextToSpeech with `buildNarration` (optional Termux
+   `llama.cpp` HTTP via `LocalLlmClient` when enabled).
 7. Temporary capture deletion after both recognizers finish.
+
+Local audio packs (optional, not committed as binaries):
+
+- `app/src/main/assets/local_audio/cries/{nationalDexId}.{mp3,wav,ogg,m4a}`
+- `app/src/main/assets/local_audio/narration/{nationalDexId}.{mp3,wav,ogg,m4a}`
+- or the same paths under the app `filesDir` after on-device install/download.
+
+On-device GGUF weights stay outside git (`android/local_models/`, see README there).
 
 The build task copies the validated Dex, the 1.3MB Generation 1 derived numeric
 embedding index (151 species/238 forms), and its public MobileNetV3 runtime model

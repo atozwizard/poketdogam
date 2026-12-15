@@ -134,11 +134,13 @@ def _reference_records(
             candidate_form_id = form_uuid(pokemon_id, form_name)
             if candidate_form_id not in valid_forms:
                 continue
-            # Prefer a single clean official-artwork (or home/sprite) source per form.
-            # Extra shiny/home variants diluted Gen7–9 holdout ranking in review follow-up.
+            # Gen1–6: artwork → home → default sprite (여러 매체가 도움이 됨).
+            # Gen7–9: official-artwork + HOME만 사용(최대 2). shiny·기본 스프라이트는
+            # 실패 종 분석에서 노이즈가 커서 제외. HOME은 2D 아트와 다른 시점/재질로
+            # Gen8–9 partial 시나리오 격차를 줄이는 근거가 있음(오염 없는 파생 소스).
             source_urls = _sprite_source_urls(pokemon, include_shiny=False)
             if generation >= 7:
-                source_urls = source_urls[:1]
+                source_urls = source_urls[:2]
             for source_url in source_urls:
                 records.append(
                     {
@@ -247,6 +249,11 @@ def _embed_references(
 
 
 def _sprite_variants(image, *, count: int) -> list[object]:
+    """카메라형 파생 변형을 만든다.
+
+    holdout(`_make_holdout_image`)과 동일한 시드·노이즈·JPEG·가림막 레시피는
+    쓰지 않는다. 배경·각도·밝기·대비·약한 블러·비중심 배치·부분 크롭만 사용한다.
+    """
     from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
     base = image.convert("RGBA")
@@ -260,57 +267,80 @@ def _sprite_variants(image, *, count: int) -> list[object]:
         (120, 160, 200),
         (60, 60, 70),
         (230, 210, 190),
+        (20, 24, 40),
+        (250, 250, 250),
+        (90, 70, 50),
+        (140, 180, 140),
+        (48, 64, 96),
+        (200, 190, 170),
+        (30, 50, 40),
+        (180, 120, 100),
+    ]
+    # scale, angle, offset_x_frac, offset_y_frac, brightness, contrast, blur, mirror, crop_box
+    placements: list[tuple[object, ...]] = [
+        (0.42, -8, 0.50, 0.50, 1.00, 1.00, 0.00, False, None),
+        (0.55, 6, 0.35, 0.40, 0.85, 1.05, 0.00, False, None),
+        (0.68, -4, 0.62, 0.55, 1.00, 1.15, 0.50, False, None),
+        (0.48, 10, 0.45, 0.62, 0.78, 1.10, 0.00, True, None),
+        (0.75, -11, 0.40, 0.35, 1.05, 0.95, 0.35, False, (0.15, 0.10, 0.95, 0.90)),
+        (0.60, 3, 0.55, 0.48, 0.90, 1.20, 0.00, False, (0.05, 0.20, 0.85, 0.95)),
+        (0.38, -6, 0.50, 0.50, 0.72, 1.00, 0.00, False, None),
+        (0.82, 7, 0.30, 0.50, 1.00, 1.00, 0.60, False, (0.20, 0.05, 1.00, 0.80)),
+        (0.50, -9, 0.65, 0.30, 1.10, 1.10, 0.00, True, None),
+        (0.70, 2, 0.50, 0.70, 0.88, 1.18, 0.40, False, None),
+        (0.45, 12, 0.25, 0.55, 0.95, 1.00, 0.00, False, (0.10, 0.15, 0.90, 0.85)),
+        (0.58, -3, 0.50, 0.50, 1.00, 1.25, 0.70, False, None),
+        (0.66, 5, 0.42, 0.42, 0.80, 1.08, 0.00, True, None),
+        (0.52, -7, 0.58, 0.60, 1.00, 1.00, 0.25, False, (0.00, 0.25, 0.75, 1.00)),
+        (0.40, 9, 0.50, 0.45, 0.70, 1.15, 0.00, False, None),
+        (0.78, -5, 0.48, 0.52, 1.08, 0.92, 0.45, False, None),
     ]
     for index, background in enumerate(backgrounds):
         if len(variants) >= count:
             break
+        scale, angle, ox, oy, bright, contrast, blur, mirror, crop = placements[
+            index % len(placements)
+        ]
+        subject = base
+        if crop is not None:
+            left_f, top_f, right_f, bottom_f = crop  # type: ignore[misc]
+            box = (
+                int(subject.width * float(left_f)),
+                int(subject.height * float(top_f)),
+                int(subject.width * float(right_f)),
+                int(subject.height * float(bottom_f)),
+            )
+            if box[2] > box[0] + 4 and box[3] > box[1] + 4:
+                subject = subject.crop(box)
+        if mirror:
+            subject = ImageOps.mirror(subject)
         canvas = Image.new(
             "RGB",
-            (max(base.width * 2, 320), max(base.height * 2, 320)),
+            (max(subject.width * 2, 360), max(subject.height * 2, 360)),
             background,
         )
-        scale = 0.38 + (index * 0.08)
-        width = max(1, int(base.width * scale))
-        height = max(1, int(base.height * scale))
-        resized = base.resize((width, height), Image.Resampling.LANCZOS)
-        angle = (-10 + (index * 3)) if index % 2 else (8 - index)
-        rotated = resized.rotate(angle, expand=True, resample=Image.Resampling.BICUBIC)
-        left = max(0, (canvas.width - rotated.width) // 2)
-        top = max(0, (canvas.height - rotated.height) // 2)
+        width = max(1, int(subject.width * float(scale)))
+        height = max(1, int(subject.height * float(scale)))
+        resized = subject.resize((width, height), Image.Resampling.LANCZOS)
+        rotated = resized.rotate(
+            float(angle), expand=True, resample=Image.Resampling.BICUBIC
+        )
+        max_left = max(0, canvas.width - rotated.width)
+        max_top = max(0, canvas.height - rotated.height)
+        left = int(max_left * float(ox)) if max_left else 0
+        top = int(max_top * float(oy)) if max_top else 0
         paste = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
         paste.paste(rotated, (left, top), rotated)
         composed = canvas.convert("RGBA")
         composed.alpha_composite(paste)
         tinted = composed.convert("RGB")
-        if index % 3 == 1:
-            tinted = ImageEnhance.Brightness(tinted).enhance(0.8)
-        if index % 3 == 2:
-            tinted = ImageEnhance.Contrast(tinted).enhance(1.2).filter(
-                ImageFilter.GaussianBlur(0.55)
-            )
+        if float(bright) != 1.0:
+            tinted = ImageEnhance.Brightness(tinted).enhance(float(bright))
+        if float(contrast) != 1.0:
+            tinted = ImageEnhance.Contrast(tinted).enhance(float(contrast))
+        if float(blur) > 0:
+            tinted = tinted.filter(ImageFilter.GaussianBlur(float(blur)))
         variants.append(tinted)
-    if len(variants) < count:
-        variants.append(ImageEnhance.Brightness(base.convert("RGB")).enhance(0.72))
-    if len(variants) < count:
-        variants.append(
-            ImageEnhance.Contrast(base.convert("RGB"))
-            .enhance(1.28)
-            .filter(ImageFilter.GaussianBlur(0.7))
-        )
-    if len(variants) < count:
-        mirrored = ImageOps.mirror(base)
-        canvas = Image.new(
-            "RGB",
-            (max(base.width * 2, 320), max(base.height * 2, 320)),
-            (40, 44, 52),
-        )
-        width = max(1, int(base.width * 0.55))
-        height = max(1, int(base.height * 0.55))
-        resized = mirrored.resize((width, height), Image.Resampling.LANCZOS)
-        left = (canvas.width - width) // 2
-        top = (canvas.height - height) // 2
-        canvas.paste(resized, (left, top), resized)
-        variants.append(canvas)
     return variants[:count]
 
 

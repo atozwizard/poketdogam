@@ -54,7 +54,6 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import java.io.File
-import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -81,20 +80,19 @@ private fun PoketdogamScreen() {
     var autoNarration by remember {
         mutableStateOf(preferences.getBoolean("auto_narration", false))
     }
+    var localLlmEnabled by remember {
+        mutableStateOf(preferences.getBoolean(LocalLlmClients.PREF_ENABLED, false))
+    }
     var ttsReady by remember { mutableStateOf(false) }
     val textToSpeech = remember {
         TextToSpeech(context) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
         }
     }
-    DisposableEffect(textToSpeech, visualMatcher) {
-        onDispose {
-            textToSpeech.stop()
-            textToSpeech.shutdown()
-            visualMatcher.close()
-        }
+    val audioPlayer = remember { LocalAudioPlayer(context) }
+    val llmClient = remember(localLlmEnabled) {
+        LocalLlmClients.fromPreferences(preferences)
     }
-
     var hasPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -105,6 +103,26 @@ private fun PoketdogamScreen() {
     var detail by remember { mutableStateOf<DexDetail?>(null) }
     var scanInFlight by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("카드·인형·캐릭터가 화면에 잘 보이도록 맞춰주세요.") }
+    val voiceController = remember(textToSpeech, audioPlayer, llmClient) {
+        RotomVoiceController(
+            audioPlayer = audioPlayer,
+            llmClient = llmClient,
+            textToSpeech = textToSpeech,
+            isTtsReady = { ttsReady },
+            onStatus = { message -> status = message },
+        )
+    }
+    DisposableEffect(voiceController) {
+        onDispose { voiceController.close() }
+    }
+    DisposableEffect(textToSpeech, visualMatcher, audioPlayer) {
+        onDispose {
+            audioPlayer.close()
+            textToSpeech.stop()
+            textToSpeech.shutdown()
+            visualMatcher.close()
+        }
+    }
     val cameraController = remember {
         LifecycleCameraController(context).apply {
             setEnabledUseCases(CameraController.IMAGE_CAPTURE)
@@ -115,32 +133,21 @@ private fun PoketdogamScreen() {
     ) { granted -> hasPermission = granted }
 
     fun speak(selected: DexDetail) {
-        if (!ttsReady) {
-            status = "기기 음성 엔진을 준비 중입니다."
-            return
-        }
-        textToSpeech.language = Locale.KOREAN
-        textToSpeech.setPitch(1.14f)
-        textToSpeech.setSpeechRate(1.04f)
-        textToSpeech.speak(
-            buildNarration(selected),
-            TextToSpeech.QUEUE_FLUSH,
-            null,
-            "poketdogam-${selected.formId}",
-        )
+        status = "${selected.nameKo} 울음소리와 설명을 재생합니다."
+        voiceController.playCryThenNarration(selected)
     }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFFFF8EA))
+            .background(Color(0xFFF4F4F6))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("포켓도감 PoC", style = MaterialTheme.typography.headlineMedium)
-            Text("1세대 151종·238폼 외형 후보 · 전체 세대 도감 · 이미지 원본 미저장", color = Color(0xFF765A59))
-            Text("실물 인식은 파일럿 검증 중 · 후보 점수는 확률이 아닙니다", color = Color(0xFF8A4B00))
+            Text("로토무폰", style = MaterialTheme.typography.headlineMedium, color = Color(0xFF1C1C1E))
+            Text("포켓도감 · 1–9세대 · 이미지 원본 미저장", color = Color(0xFF3A3A3C))
+            Text("후보 점수는 확률이 아닙니다. 카메라 3개 렌즈처럼, 대상을 화면 안에 맞춰 주세요.", color = Color(0xFF8A4B00))
         }
         item {
             if (!hasPermission) {
@@ -282,7 +289,7 @@ private fun PoketdogamScreen() {
                             onClick = { speak(selected) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("로토무 설명 듣기")
+                            Text("울음소리·로토무 설명 듣기")
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -297,6 +304,26 @@ private fun PoketdogamScreen() {
                                 },
                             )
                         }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("로컬 LLM (Termux HTTP)")
+                            Switch(
+                                checked = localLlmEnabled,
+                                onCheckedChange = { checked ->
+                                    localLlmEnabled = checked
+                                    preferences.edit {
+                                        putBoolean(LocalLlmClients.PREF_ENABLED, checked)
+                                    }
+                                },
+                            )
+                        }
+                        Text(
+                            "낭독 우선순위: 로컬 오디오 → " +
+                                if (localLlmEnabled) "로컬 LLM+TTS" else "템플릿+TTS",
+                            color = Color(0xFF3A3A3C),
+                        )
                     }
                 }
             }

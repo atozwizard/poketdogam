@@ -84,6 +84,8 @@ class PokedexDetailResponse(BaseModel):
     resistances: list[TypeMatchup] = Field(default_factory=list)
     immunities: list[TypeMatchup] = Field(default_factory=list)
     source_meta: dict[str, str]
+    artwork_url: str | None = None
+    cry_url: str | None = None
 
 
 class PokedexSearchResponse(BaseModel):
@@ -98,7 +100,17 @@ class VoiceStatusResponse(BaseModel):
     original_ai_voice_allowed: bool
     official_audio_extraction_allowed: bool
     official_voice_mimicry_allowed: bool
+    local_tts_available: bool = False
     policy: list[str]
+
+
+class VoiceTTSRequest(BaseModel):
+    """로컬 음성 합성(TTS) 프록시 요청 스키마."""
+
+    text: str = Field(min_length=1, max_length=500)
+    style: str = "electric_device"
+    pitch: float = Field(default=1.16, ge=0.5, le=2.0)
+    speed: float = Field(default=1.05, ge=0.5, le=1.6)
 
 
 class NarrationRequest(BaseModel):
@@ -112,6 +124,7 @@ class NarrationResponse(BaseModel):
     narration_text: str
     grounded_fields: list[str]
     dataset_version: str
+    narration_audio_url: str | None = None
 
 
 class VoicePreviewRequest(BaseModel):

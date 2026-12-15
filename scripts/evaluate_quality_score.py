@@ -129,6 +129,11 @@ def evaluate() -> dict[str, object]:
             'id="generationProgress"' in ui
             and "renderGenerationProgress" in javascript
         ),
+        "collection_share_card": (
+            'id="shareCardButton"' in ui
+            and "downloadShareCard" in javascript
+            and "공식 일러스트 미포함" in javascript
+        ),
         "scan_failure_tips": all(
             needle in javascript for needle in ("조명", "70%", "카드명 영역", "배경")
         ),

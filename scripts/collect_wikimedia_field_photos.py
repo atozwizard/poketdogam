@@ -32,6 +32,7 @@ from scripts.collect_open_field_photos import (
     PHYSICAL_TERMS,
     PROJECT_ROOT,
     USER_AGENT,
+    _all_generation_species,
     _detect_species,
     _existing_items,
     _generation_one_species,
@@ -85,15 +86,36 @@ def collect_wikimedia_field_photos(
     max_downloads: int = 200,
     species_limit: int | None = None,
     allow_fan_pages: bool = False,
+    all_generations: bool = False,
+    species_ids: set[int] | None = None,
 ) -> dict[str, object]:
-    species = _generation_one_species(db_path)
+    species = (
+        _all_generation_species(db_path)
+        if all_generations
+        else _generation_one_species(db_path)
+    )
+    if species_ids:
+        allowed = {int(value) for value in species_ids}
+        species = [row for row in species if int(row["pokemon_id"]) in allowed]
     if species_limit:
         species = species[:species_limit]
+    if not species:
+        raise ValueError("no Wikimedia species left after filters")
     output_dir.mkdir(parents=True, exist_ok=True)
     selected = _existing_items(manifest_path)
-    species_counts: Counter[int] = Counter(int(item["expected_pokemon_id"]) for item in selected)
+    # 거절 샘플은 상한 집계에서 제외해 missing 종 재수집을 막지 않는다.
+    countable = [
+        item
+        for item in selected
+        if item.get("benchmark_eligible") is True
+        or str(item.get("review_status") or "")
+        == "pending_visual_label_and_license_review"
+    ]
+    species_counts: Counter[int] = Counter(
+        int(item["expected_pokemon_id"]) for item in countable
+    )
     creator_counts: Counter[str] = Counter(
-        str(item["source_creator"]).casefold() for item in selected
+        str(item["source_creator"]).casefold() for item in countable
     )
     seen_source_ids = {str(item["source_id"]) for item in selected}
     seen_sha256 = {str(item["normalized_sha256"]) for item in selected}
@@ -111,23 +133,40 @@ def collect_wikimedia_field_photos(
             "fan collection",
         )
 
+    new_downloads = 0
     with httpx.Client(
         timeout=45.0,
         follow_redirects=True,
         headers={"User-Agent": USER_AGENT},
     ) as client:
         for index, item in enumerate(species, start=1):
-            if len(selected) >= max_downloads:
+            if new_downloads >= max_downloads:
                 break
             if species_counts[int(item["pokemon_id"])] >= max_per_species:
                 continue
             for object_term in object_terms:
-                if len(selected) >= max_downloads:
+                if new_downloads >= max_downloads:
                     break
                 if species_counts[int(item["pokemon_id"])] >= max_per_species:
                     break
-                query = f'{item["name_en"]} Pokemon {object_term}'
-                pages = _commons_search(client, query=query, limit=20)
+                # "Name Pokemon term" 형태는 Commons에서 자주 0건이다.
+                # "Name term" / "Name Pokémon term"을 함께 시도한다.
+                query_variants = (
+                    f'{item["name_en"]} {object_term}',
+                    f'{item["name_en"]} Pokemon {object_term}',
+                    f'{item["name_en"]} Pokémon {object_term}',
+                )
+                pages: list[dict[str, object]] = []
+                seen_page_ids: set[int] = set()
+                query = query_variants[0]
+                for query in query_variants:
+                    for page in _commons_search(client, query=query, limit=20):
+                        page_id = int(page.get("pageid") or 0)
+                        if page_id and page_id in seen_page_ids:
+                            continue
+                        if page_id:
+                            seen_page_ids.add(page_id)
+                        pages.append(page)
                 discovered += len(pages)
                 for page in pages:
                     candidate = _candidate_from_commons(
@@ -148,7 +187,11 @@ def collect_wikimedia_field_photos(
                     if species_counts[pokemon_id] >= max_per_species:
                         rejected["species_cap"] += 1
                         continue
-                    if creator_counts[creator_key] >= max_per_creator:
+                    missing_species = species_counts[pokemon_id] == 0
+                    if (
+                        not missing_species
+                        and creator_counts[creator_key] >= max_per_creator
+                    ):
                         rejected["creator_cap"] += 1
                         continue
                     try:
@@ -184,8 +227,10 @@ def collect_wikimedia_field_photos(
                     seen_sha256.add(digest)
                     species_counts[pokemon_id] += 1
                     creator_counts[creator_key] += 1
+                    new_downloads += 1
                     print(
-                        f"wikimedia downloaded {len(selected)}: "
+                        f"wikimedia downloaded +{new_downloads}/{max_downloads} "
+                        f"(total {len(selected)}): "
                         f"#{pokemon_id} {candidate['expected_name_en']}",
                         file=sys.stderr,
                     )
@@ -288,6 +333,9 @@ def _candidate_from_commons(
     if not isinstance(infos, list) or not infos:
         return None
     info = infos[0] if isinstance(infos[0], dict) else {}
+    mime = str(info.get("mime") or "").casefold()
+    if mime not in {"image/jpeg", "image/png", "image/webp"}:
+        return None
     meta = info.get("extmetadata") if isinstance(info.get("extmetadata"), dict) else {}
     text_blob = " ".join(
         [
@@ -295,7 +343,6 @@ def _candidate_from_commons(
             _meta_value(meta, "ImageDescription"),
             _meta_value(meta, "ObjectName"),
             _meta_value(meta, "Categories"),
-            query,
         ]
     )
     searchable = _normalize_text(text_blob)
@@ -355,7 +402,7 @@ def _candidate_from_commons(
     height = int(info.get("height") or 0)
     if width < 320 or height < 320:
         return None
-    download_url = str(info.get("url") or info.get("thumburl") or "")
+    download_url = str(info.get("thumburl") or info.get("url") or "")
     if not download_url:
         return None
     page_id = page.get("pageid") or title
@@ -429,7 +476,22 @@ def main() -> None:
         action="store_true",
         help="Permit fan-page/collection photography queries and softer multi-species labels",
     )
+    parser.add_argument(
+        "--all-generations",
+        action="store_true",
+        help="Search Generation 1–9 species instead of Gen1 only",
+    )
+    parser.add_argument(
+        "--pokemon-ids",
+        default="",
+        help="Comma-separated pokemon_id list to collect (weekly/popular-core targets)",
+    )
     args = parser.parse_args()
+    species_ids = {
+        int(part.strip())
+        for part in str(args.pokemon_ids).split(",")
+        if part.strip().isdigit()
+    }
     result = collect_wikimedia_field_photos(
         db_path=PROJECT_ROOT / args.db_path,
         output_dir=PROJECT_ROOT / args.output_dir,
@@ -440,6 +502,8 @@ def main() -> None:
         max_downloads=args.max_downloads,
         species_limit=args.species_limit or None,
         allow_fan_pages=args.allow_fan_pages,
+        all_generations=args.all_generations,
+        species_ids=species_ids or None,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

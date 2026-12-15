@@ -25,7 +25,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.vision.visual_matcher import MODEL_ID, VisualDexMatcher, _calibrate_similarity
+from app.vision.visual_matcher import (
+    MODEL_ID,
+    VisualDexMatcher,
+    _calibrate_similarity,
+    center_and_normalize_matrix,
+)
 from scripts.benchmark_visual_recognition import (
     SCENARIOS,
     _make_holdout_image,
@@ -71,11 +76,16 @@ def benchmark_universal_recognition(
     if not records:
         raise ValueError("no universal benchmark references found")
 
-    matrices = {
-        generation: _load_generation_matrix(db_path, generation=generation)
-        for generation in generations
-    }
-    all_matrix, all_meta = _load_all_generation_matrix(db_path)
+    matrices = {}
+    for generation in generations:
+        raw_matrix, reference_meta = _load_generation_matrix(
+            db_path,
+            generation=generation,
+        )
+        centered_matrix, gen_mean = center_and_normalize_matrix(raw_matrix)
+        matrices[generation] = (centered_matrix, gen_mean, reference_meta)
+    raw_all_matrix, all_meta = _load_all_generation_matrix(db_path)
+    all_matrix, all_mean = center_and_normalize_matrix(raw_all_matrix)
     matcher = VisualDexMatcher(db_path=db_path, model_path=model_path)
     cases: list[dict[str, object]] = []
     cross_cases: list[dict[str, object]] = []
@@ -90,7 +100,7 @@ def benchmark_universal_recognition(
         for record in downloaded:
             source_path = Path(record["path"])
             generation = int(record["generation"])
-            reference_matrix, reference_meta = matrices[generation]
+            reference_matrix, gen_mean, reference_meta = matrices[generation]
             with Image.open(source_path) as source:
                 rgba = source.convert("RGBA")
             for scenario in scenarios:
@@ -100,12 +110,21 @@ def benchmark_universal_recognition(
                     seed_key=f"universal:{record['form_id']}:{scenario}",
                 )
                 started = time.perf_counter()
-                queries = matcher._embed_views(image_bytes, include_grid=True)
+                # Keep query views aligned with product `_rank_rows` (primary only).
+                queries = matcher._embed_views(image_bytes, include_grid=False)
                 if queries:
                     query_matrix = np.asarray(queries, dtype=np.float32)
-                    scores = (reference_matrix @ query_matrix.T).max(axis=1)
+                    gen_queries, _ = center_and_normalize_matrix(
+                        query_matrix,
+                        mean=gen_mean,
+                    )
+                    scores = (reference_matrix @ gen_queries.T).max(axis=1)
                     ranked_forms, ranked_species = _rank(scores, reference_meta)
-                    cross_scores = (all_matrix @ query_matrix.T).max(axis=1)
+                    all_queries, _ = center_and_normalize_matrix(
+                        query_matrix,
+                        mean=all_mean,
+                    )
+                    cross_scores = (all_matrix @ all_queries.T).max(axis=1)
                     _, cross_species = _rank(cross_scores, all_meta)
                 else:
                     ranked_forms, ranked_species = [], []
@@ -217,6 +236,19 @@ def benchmark_universal_recognition(
     )
 
     cert = _build_cert(result)
+    if cert_path.exists():
+        try:
+            previous_cert = json.loads(cert_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            previous_cert = {}
+        previous_field_pilot = previous_cert.get("field_pilot")
+        if isinstance(previous_field_pilot, dict):
+            # 기존 field_pilot 증적(physical_loo_*, fused_species_recall_at_3 등)을 보존한다.
+            merged_field_pilot = {
+                **previous_field_pilot,
+                **cert["field_pilot"],
+            }
+            cert["field_pilot"] = merged_field_pilot
     cert_path.write_text(
         json.dumps(cert, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
@@ -241,6 +273,7 @@ def _load_generation_matrix(db_path: Path, *, generation: int | None):
                     v.form_id,
                     v.embedding_blob,
                     f.pokemon_id,
+                    f.form_name,
                     s.generation
                 from visual_reference_embeddings v
                 join pokemon_forms f on f.form_id = v.form_id
@@ -260,6 +293,7 @@ def _load_generation_matrix(db_path: Path, *, generation: int | None):
                     v.form_id,
                     v.embedding_blob,
                     f.pokemon_id,
+                    f.form_name,
                     s.generation
                 from visual_reference_embeddings v
                 join pokemon_forms f on f.form_id = v.form_id
@@ -281,6 +315,7 @@ def _load_generation_matrix(db_path: Path, *, generation: int | None):
             "reference_id": str(row["reference_id"]),
             "form_id": str(row["form_id"]),
             "pokemon_id": int(row["pokemon_id"]),
+            "form_name": str(row["form_name"]),
             "generation": int(row["generation"]),
         }
         for row in rows

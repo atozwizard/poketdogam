@@ -15,13 +15,24 @@ import sqlite3
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
+def _load_popular_core_ids(path: Path) -> set[int]:
+    if not path.exists():
+        return set()
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    return {int(value) for value in payload.get("pokemon_ids") or []}
+
+
 def export_gap(
     *,
     db_path: Path,
     manifest_path: Path,
     json_out: Path,
     csv_out: Path,
+    popular_core_path: Path | None = None,
 ) -> dict[str, object]:
+    popular_core = _load_popular_core_ids(
+        popular_core_path or (PROJECT_ROOT / "data/vision/popular_core_species.json")
+    )
     with closing(sqlite3.connect(db_path)) as conn:
         species_rows = [
             {
@@ -67,6 +78,7 @@ def export_gap(
             **species,
             "sample_count": by_species[species["pokemon_id"]],
             "in_game_embedded": species["pokemon_id"] in in_game_species,
+            "covered_core": species["pokemon_id"] in popular_core,
             "status": (
                 "field_covered"
                 if by_species[species["pokemon_id"]]
@@ -76,8 +88,13 @@ def export_gap(
         for species in species_rows
     ]
     field_missing = [row for row in covered if row["status"] != "field_covered"]
+    core_covered = {
+        row["pokemon_id"]
+        for row in covered
+        if row["covered_core"] and row["status"] == "field_covered"
+    }
     payload = {
-        "schema_version": 2,
+        "schema_version": 3,
         "targets": {
             "species": 1025,
             "samples": 1025,
@@ -85,12 +102,15 @@ def export_gap(
             "top3_recall": 0.9,
             "field_pilot_creators": 30,
             "field_pilot_samples": 453,
+            "popular_core_species": len(popular_core) or 150,
         },
         "current": {
             "eligible_field_samples": len(items),
             "field_covered_species": len(by_species),
             "field_covered_creators": len(creators),
             "in_game_embedded_species": len(in_game_species),
+            "popular_core_total": len(popular_core),
+            "popular_core_field_covered": len(core_covered),
             "object_kind_counts": dict(sorted(object_kinds.items())),
         },
         "gaps": {
@@ -98,6 +118,7 @@ def export_gap(
             "field_creators": max(0, 30 - len(creators)),
             "field_samples": max(0, 453 - len(items)),
             "in_game_species": max(0, 1025 - len(in_game_species)),
+            "popular_core_field": max(0, len(popular_core) - len(core_covered)),
         },
         "contribution_brief": [
             "Photograph cards, plush, figures, stickers, goods, or capture clean screenshots.",
@@ -105,6 +126,7 @@ def export_gap(
             "No children or identifiable bystanders in frame.",
             "Declare license (owner_granted or CC) and creator name.",
             "Ingest with scripts/ingest_field_contribution.py or scripts/batch_ingest_field_contributions.py.",
+            "Prefer the weekly popular-core targets in data/vision/field_coverage_campaign.json.",
         ],
         "missing_species": field_missing,
         "covered_species": [row for row in covered if row["status"] == "field_covered"],
@@ -122,6 +144,7 @@ def export_gap(
                 "sample_count",
                 "in_game_embedded",
                 "status",
+                "covered_core",
                 "priority",
             ],
             lineterminator="\n",
@@ -131,7 +154,11 @@ def export_gap(
             writer.writerow(
                 {
                     **row,
-                    "priority": "high" if row["status"] == "missing" else "maintain",
+                    "priority": (
+                        "core"
+                        if row["covered_core"] and row["status"] != "field_covered"
+                        else ("high" if row["status"] == "missing" else "maintain")
+                    ),
                 }
             )
     return {
@@ -139,6 +166,7 @@ def export_gap(
         "covered_species": len(by_species),
         "eligible_samples": len(items),
         "in_game_embedded_species": len(in_game_species),
+        "popular_core_field_covered": len(core_covered),
         "json_out": str(json_out),
         "csv_out": str(csv_out),
     }

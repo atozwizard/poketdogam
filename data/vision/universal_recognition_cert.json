@@ -1,33 +1,29 @@
 {
   "schema_version": 3,
   "certification": "product_open_search_derived_recognition",
-  "created_at": "2026-08-02T01:49:02+00:00",
-  "score": 61.7,
+  "created_at": "2026-12-09T05:04:12+00:00",
+  "score": 77.5,
   "target": 95.0,
   "certified": false,
-  "species_recall_at_3": 0.6963,
-  "product_open_search_species_recall_at_3": 0.6963,
-  "generation_scoped_lab_species_recall_at_3": 0.918,
+  "species_recall_at_3": 0.9385,
+  "product_open_search_species_recall_at_3": 0.9385,
+  "generation_scoped_lab_species_recall_at_3": 0.9896,
   "generation_scoped_lab_gate_met": true,
-  "min_per_generation_species_recall_at_3": 0.8667,
+  "min_per_generation_species_recall_at_3": 0.9735,
   "per_generation_species_recall_at_3": {
-    "1": 0.9669,
-    "2": 0.9167,
-    "3": 0.9506,
-    "4": 0.9065,
-    "5": 0.9295,
-    "6": 0.9398,
-    "7": 0.8864,
-    "8": 0.8681,
-    "9": 0.8667
+    "1": 0.9868,
+    "2": 0.9833,
+    "3": 0.9975,
+    "4": 0.9844,
+    "5": 0.9936,
+    "6": 1.0,
+    "7": 0.9735,
+    "8": 0.9896,
+    "9": 0.9944
   },
-  "weak_generations": {
-    "7": 0.8864,
-    "8": 0.8681,
-    "9": 0.8667
-  },
+  "weak_generations": {},
   "generations_below_floor": {},
-  "per_generation_stretch_met": false,
+  "per_generation_stretch_met": true,
   "covered_species": 1025,
   "recognizable_samples": 3075,
   "evaluated_media_kind_count": 1,
@@ -44,7 +40,7 @@
     "plush",
     "user_screenshot"
   ],
-  "derived_reference_count": 4969,
+  "derived_reference_count": 32318,
   "requirements": {
     "species": 1025,
     "samples": 1025,
@@ -57,20 +53,23 @@
     "species": 0,
     "samples": 0,
     "evaluated_media_kinds": 3,
-    "recall": 0.2037,
+    "recall": 0.0,
     "per_generation_to_floor": {},
-    "per_generation_to_stretch": {
-      "7": 0.0136,
-      "8": 0.0319,
-      "9": 0.0333
-    }
+    "per_generation_to_stretch": {}
   },
   "benchmark_path": "data/vision/universal_benchmark.json",
   "field_pilot": {
-    "species": 28,
-    "samples": 91,
-    "creators": 20
+    "species": 116,
+    "samples": 189,
+    "creators": 32,
+    "popular_core_field_covered": 105,
+    "pending_review_count": 16,
+    "benchmark_path": "data/vision/field_benchmark.json",
+    "fused_species_recall_at_3": 0.0632,
+    "physical_loo_benchmark_path": "data/vision/field_benchmark_physical_loo.json",
+    "physical_loo_fused_species_recall_at_3": 0.3757,
+    "physical_loo_visual_species_recall_at_3": 0.3492
   },
-  "cross_generation_species_recall_at_3": 0.6963,
+  "cross_generation_species_recall_at_3": 0.9385,
   "interpretation": "Certified only when the no-hint, flat all-generation product path reaches Top-3 90% and at least 4 media kinds have actually been evaluated. Generation-scoped scores are laboratory diagnostics and corpus media-kind labels are coverage inventory, not accuracy evidence. Physical field accuracy remains a separate gate."
 }
