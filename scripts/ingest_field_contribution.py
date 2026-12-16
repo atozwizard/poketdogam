@@ -1,8 +1,19 @@
 #!/usr/bin/env python3
-"""Ingest user-contributed recognition photos across Generation 1–9 media kinds.
+"""가족·기여자 현장 사진을 contributions 매니페스트에 넣는다.
 
-Photos stay under data/raw/ (gitignored). Only reviewed, license-declared items can
-enter the committed field attribution/benchmark path via review_field_photo_manifest.py.
+원본·정규화 이미지는 data/raw/ 아래(깃 무시)에만 둔다.
+매니페스트 항목은 기본이 review_status=pending, benchmark_eligible=false 이다.
+사람이 시각·프라이버시·라이선스를 확인한 뒤 approve_field_contributions.py 로
+승인하고, promote_field_contributions.py 로 본 매니페스트에 올린다.
+
+라이선스:
+  - CC 계열(by, by-sa, by-nc, by-nc-sa, cc0, pdm): 공개 재배포 후보.
+  - owner_granted: 촬영자(또는 권리자)가 이 PoC에만 쓰도록 허용한 개인 사용.
+    personal_use_only=true 가 기본이며, 공개 CC 표기로 내보내지 않는다.
+
+해상도:
+  - 기여 경로도 짧은 변이 320px 미만이면 거부한다(Openverse 필터와 별개 품질 게이트).
+  - Openverse/Wikimedia 수집 스크립트의 320px 전역 완화는 이 경로에서 하지 않는다.
 """
 
 from __future__ import annotations
@@ -19,6 +30,19 @@ import sys
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+ALLOWED_LICENSES = {"by", "by-sa", "by-nc", "by-nc-sa", "cc0", "pdm", "owner_granted"}
+ALLOWED_KINDS = {
+    "card",
+    "figure_or_toy",
+    "plush",
+    "sticker",
+    "goods",
+    "user_screenshot",
+}
+# 기여 사진 최소 짧은 변. Openverse 수집 필터와 값을 맞추되, 그쪽 전역 완화와는 분리한다.
+MIN_SHORT_SIDE_PX = 320
+DEFAULT_OUTPUT_DIR = "data/raw/field_photos/contributions"
+DEFAULT_MANIFEST = "data/raw/field_photos/contributions_manifest.json"
 
 
 def ingest_contribution(
@@ -33,18 +57,24 @@ def ingest_contribution(
     output_dir: Path,
     manifest_path: Path,
     db_path: Path,
+    personal_use_only: bool | None = None,
+    min_short_side: int = MIN_SHORT_SIDE_PX,
 ) -> dict[str, object]:
-    if license_code not in {"by", "by-sa", "by-nc", "by-nc-sa", "cc0", "pdm", "owner_granted"}:
+    """한 장의 기여 사진을 정규화해 pending 항목으로 매니페스트에 추가한다."""
+    if license_code not in ALLOWED_LICENSES:
         raise ValueError(f"unsupported license_code: {license_code}")
-    if object_kind not in {
-        "card",
-        "figure_or_toy",
-        "plush",
-        "sticker",
-        "goods",
-        "user_screenshot",
-    }:
+    if object_kind not in ALLOWED_KINDS:
         raise ValueError(f"unsupported object_kind: {object_kind}")
+    if not str(license_url).strip():
+        raise ValueError("license_url is required")
+
+    if personal_use_only is None:
+        personal_use_only = license_code == "owner_granted"
+    if license_code == "owner_granted" and not personal_use_only:
+        raise ValueError(
+            "owner_granted requires personal_use_only=true "
+            "(family/local PoC use only; not a public CC grant)"
+        )
 
     with closing(sqlite3.connect(db_path)) as conn:
         row = conn.execute(
@@ -66,9 +96,19 @@ def ingest_contribution(
     )
     db_path = db_path if db_path.is_absolute() else (PROJECT_ROOT / db_path)
 
+    if not image_path.is_file():
+        raise FileNotFoundError(f"image not found: {image_path}")
+
     output_dir.mkdir(parents=True, exist_ok=True)
     with Image.open(image_path) as image:
         rgb = image.convert("RGB")
+        width, height = rgb.size
+        short_side = min(width, height)
+        if short_side < min_short_side:
+            raise ValueError(
+                f"image short side {short_side}px < {min_short_side}px "
+                f"(contribution quality gate; Openverse filter unchanged)"
+            )
         rgb.thumbnail((1600, 1600))
         buffer = BytesIO()
         rgb.save(buffer, format="JPEG", quality=90, optimize=True)
@@ -87,6 +127,7 @@ def ingest_contribution(
     if any(item.get("normalized_sha256") == digest for item in items):
         return {"status": "duplicate", "sha256": digest}
 
+    public_release_allowed = (not personal_use_only) and license_code != "owner_granted"
     item = {
         "source_id": f"contribution:{digest[:20]}",
         "source_provider": "user_contribution",
@@ -100,9 +141,12 @@ def ingest_contribution(
         "license_url": license_url,
         "attribution": f"{creator} / {license_code}",
         "license_verification_status": "pending_review",
+        "personal_use_only": bool(personal_use_only),
+        "public_release_allowed": bool(public_release_allowed),
         "source_width": width,
         "source_height": height,
-        "source_tags": [object_kind, "contribution"],
+        "source_tags": [object_kind, "contribution"]
+        + (["personal_use"] if personal_use_only else []),
         "discovery_query": "user_contribution",
         "object_kind": object_kind,
         "expected_pokemon_id": int(row[0]),
@@ -131,6 +175,9 @@ def ingest_contribution(
                 "items": len(items),
                 "species": len({int(i["expected_pokemon_id"]) for i in items}),
                 "creators": len({str(i["source_creator"]).casefold() for i in items}),
+                "pending": sum(
+                    1 for i in items if str(i.get("review_status")) == "pending"
+                ),
             },
             "targets": {
                 "species": 1025,
@@ -147,17 +194,28 @@ def ingest_contribution(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description=(
+            "가족·기여자 현장 사진 1장을 contributions 매니페스트에 pending 으로 넣는다."
+        )
+    )
     parser.add_argument("--image", required=True)
     parser.add_argument("--pokemon-id", type=int, required=True)
     parser.add_argument("--creator", required=True)
-    parser.add_argument("--license-code", required=True)
+    parser.add_argument("--license-code", required=True, choices=sorted(ALLOWED_LICENSES))
     parser.add_argument("--license-url", required=True)
     parser.add_argument("--landing-url", default="")
-    parser.add_argument("--object-kind", default="figure_or_toy")
-    parser.add_argument("--output-dir", default="data/raw/field_photos/contributions")
-    parser.add_argument("--manifest", default="data/raw/field_photos/contributions_manifest.json")
+    parser.add_argument("--object-kind", default="figure_or_toy", choices=sorted(ALLOWED_KINDS))
+    parser.add_argument(
+        "--personal-use-only",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="기본: owner_granted 이면 true, CC면 false",
+    )
+    parser.add_argument("--output-dir", default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--manifest", default=DEFAULT_MANIFEST)
     parser.add_argument("--db-path", default="data/dex.sqlite")
+    parser.add_argument("--min-short-side", type=int, default=MIN_SHORT_SIDE_PX)
     args = parser.parse_args()
     result = ingest_contribution(
         image_path=PROJECT_ROOT / args.image,
@@ -170,6 +228,8 @@ def main() -> None:
         output_dir=PROJECT_ROOT / args.output_dir,
         manifest_path=PROJECT_ROOT / args.manifest,
         db_path=PROJECT_ROOT / args.db_path,
+        personal_use_only=args.personal_use_only,
+        min_short_side=args.min_short_side,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
