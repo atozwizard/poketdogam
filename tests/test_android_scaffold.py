@@ -44,16 +44,12 @@ class AndroidScaffoldTest(unittest.TestCase):
         self.assertIn("../data/vision/gen1_visual_index.json", build_file)
         self.assertIn("../data/vision/mobilenet_v3_small.tflite", build_file)
         self.assertIn("android.permission.CAMERA", manifest)
-        self.assertIn(
-            'android.permission.INTERNET" tools:node="remove"',
-            manifest,
-        )
-        self.assertIn(
-            'android.permission.ACCESS_NETWORK_STATE" tools:node="remove"',
-            manifest,
-        )
+        # 선택 HTTP(Termux LLM·원격 cry)용. 스캔 핫패스는 오프라인.
+        self.assertIn("android.permission.INTERNET", manifest)
+        self.assertNotIn("ACCESS_NETWORK_STATE", manifest)
         self.assertIn("temporaryImage.delete()", activity)
         self.assertIn("repository.fuse", activity)
+        self.assertIn("이름으로 찾아 내 도감에 등록", activity)
         self.assertIn("TextToSpeech", activity)
         self.assertIn("reference_count", visual_matcher)
         self.assertIn("buildNarration", narrator)

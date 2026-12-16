@@ -186,6 +186,11 @@ class PreDeviceUITest(unittest.TestCase):
         script = self.client.get("/ui/app.js").text
 
         self.assertIn('id="searchInput"', index)
+        self.assertIn("이름으로 찾아 내 도감에 등록", index)
+        self.assertIn("1–1025종은 이미 로컬 도감에 있습니다", index)
+        self.assertIn("내 도감에 등록", index)
+        self.assertIn("data/raw/field_contributions/inbox/", index)
+        self.assertIn("docs/logs/2026-12-16.md", index)
         self.assertIn('id="typeMatchups"', index)
         self.assertIn("if (!appState.confirmed)", script)
         self.assertIn("discovered_count", script)
@@ -195,6 +200,7 @@ class PreDeviceUITest(unittest.TestCase):
         self.assertIn("captureCameraFrame", script)
         self.assertIn("PoketdogamCameraQuality", script)
         self.assertIn("확률이 아닌 비교 점수", script)
+        self.assertIn("아직 등록한 포켓몬이 없습니다", script)
         self.assertIn('id="productEvidence"', index)
         self.assertIn('id="labEvidence"', index)
         self.assertIn('id="fieldEvidence"', index)
@@ -314,6 +320,9 @@ class PreDeviceUITest(unittest.TestCase):
         self.assertIn("scanInFlight", android)
         self.assertIn("SCAN_TIMEOUT_MS", android)
         self.assertIn("AtomicBoolean", android)
+        self.assertIn("이름으로 찾아 내 도감에 등록", android)
+        self.assertIn("name_search_input", android)
+        self.assertIn("repository.match(query, limit = 5)", android)
 
         matcher = (
             PROJECT_ROOT

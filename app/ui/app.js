@@ -213,7 +213,8 @@ elements.clearButton.addEventListener("click", () => {
   elements.imageScanButton.disabled = true;
   elements.uploadHint.textContent =
     "카메라는 이 렌즈 안에서만 동작합니다. 촬영본은 분석 중에만 사용하며 저장하지 않습니다.";
-  elements.scanGuidance.textContent = "이미지를 선택하거나 이름을 검색하면 후보가 표시됩니다.";
+  elements.scanGuidance.textContent =
+    "이미지를 찍거나 위에서 이름을 검색하면 후보가 표시됩니다. 후보를 고른 뒤 내 도감에 등록하세요.";
   elements.lensScore.textContent = "후보 점수 --";
   renderCandidates();
   renderDetail();
@@ -237,11 +238,11 @@ elements.clearDataButton.addEventListener("click", clearLocalData);
 
 elements.saveButton.addEventListener("click", () => {
   if (!appState.detail) {
-    showToast("저장할 도감 데이터가 없습니다.");
+    showToast("등록할 도감 데이터가 없습니다.");
     return;
   }
   if (!appState.confirmed) {
-    showToast("후보를 먼저 확정하세요.");
+    showToast("후보를 먼저 확정한 뒤 내 도감에 등록하세요.");
     return;
   }
 
@@ -265,7 +266,7 @@ elements.saveButton.addEventListener("click", () => {
   ];
   saveCollection(appState.collection);
   renderCollection();
-  showToast(`${appState.detail.name_ko} ${saved.discovered_count}회 발견`);
+  showToast(`${appState.detail.name_ko}을(를) 내 도감에 등록했습니다 · ${saved.discovered_count}회`);
 });
 
 elements.chatButton.addEventListener("click", sendChat);
@@ -582,11 +583,13 @@ async function searchPokedex() {
     renderCandidates();
     renderDetail();
     elements.scanGuidance.textContent = appState.candidates.length
-      ? "검색 결과는 자동 확정하지 않습니다. 정확한 폼을 선택하세요."
-      : "검색 결과가 없습니다. 철자나 띄어쓰기를 바꿔보세요.";
+      ? "검색 결과는 자동 확정하지 않습니다. 정확한 폼을 고른 뒤 상세에서 내 도감에 등록하세요."
+      : "검색 결과가 없습니다. 철자나 띄어쓰기를 바꿔보세요. 1–1025종은 이미 도감에 있습니다.";
     setStatus(
       appState.candidates.length ? "low_confidence" : "error",
-      appState.candidates.length ? "검색 후보를 하나 골라줘-로." : "이름 신호를 못 찾았다-로.",
+      appState.candidates.length
+        ? "후보를 고르고 내 도감에 등록해줘-로."
+        : "이름 신호를 못 찾았다-로.",
       appState.candidates.length ? "CHECK" : "MISS",
     );
   } catch (error) {
@@ -878,7 +881,7 @@ function renderDetail() {
   elements.saveButton.disabled = !appState.confirmed;
   elements.detailCryButton.disabled = !detail.cry_url;
   elements.detailNarrationButton.disabled = !appState.confirmed;
-  elements.saveButton.textContent = appState.confirmed ? "컬렉션 저장" : "후보 확정 필요";
+  elements.saveButton.textContent = appState.confirmed ? "내 도감에 등록" : "후보 확정 필요";
   elements.saveHint.hidden = appState.confirmed;
 }
 
@@ -956,7 +959,9 @@ function renderCollection() {
   renderQualitySummary();
   if (!filtered.length) {
     elements.collectionList.innerHTML = `<div class="empty-state">${
-      appState.collection.length ? "검색 결과가 없습니다." : "아직 저장한 포켓몬이 없습니다."
+      appState.collection.length
+        ? "검색 결과가 없습니다."
+        : "아직 등록한 포켓몬이 없습니다. 스캔 화면에서 이름으로 찾아 내 도감에 등록하세요."
     }</div>`;
     return;
   }

@@ -33,6 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -102,7 +103,10 @@ private fun PoketdogamScreen() {
     var candidates by remember { mutableStateOf(emptyList<DexCandidate>()) }
     var detail by remember { mutableStateOf<DexDetail?>(null) }
     var scanInFlight by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("카드·인형·캐릭터가 화면에 잘 보이도록 맞춰주세요.") }
+    var nameQuery by remember { mutableStateOf("") }
+    var status by remember {
+        mutableStateOf("1–1025종은 이미 도감에 있습니다. 이름으로 찾거나 촬영해 등록하세요.")
+    }
     val voiceController = remember(textToSpeech, audioPlayer, llmClient) {
         RotomVoiceController(
             audioPlayer = audioPlayer,
@@ -147,7 +151,44 @@ private fun PoketdogamScreen() {
         item {
             Text("로토무폰", style = MaterialTheme.typography.headlineMedium, color = Color(0xFF1C1C1E))
             Text("포켓도감 · 1–9세대 · 이미지 원본 미저장", color = Color(0xFF3A3A3C))
-            Text("후보 점수는 확률이 아닙니다. 카메라 3개 렌즈처럼, 대상을 화면 안에 맞춰 주세요.", color = Color(0xFF8A4B00))
+            Text(
+                "새 종을 만들지 않습니다. 이름으로 찾아 내 도감에 등록하거나, 촬영으로 후보를 고르세요.",
+                color = Color(0xFF8A4B00),
+            )
+            Text("후보 점수는 확률이 아닙니다. 카메라 렌즈처럼 대상을 화면 안에 맞춰 주세요.", color = Color(0xFF3A3A3C))
+        }
+        item {
+            Text("이름으로 찾아 내 도감에 등록", style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = nameQuery,
+                onValueChange = { nameQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("name_search_input"),
+                label = { Text("포켓몬 이름") },
+                singleLine = true,
+            )
+            Button(
+                onClick = {
+                    val query = nameQuery.trim()
+                    if (query.isEmpty()) {
+                        status = "검색할 이름을 입력하세요."
+                        return@Button
+                    }
+                    candidates = repository.match(query, limit = 5)
+                    detail = null
+                    status = if (candidates.isEmpty()) {
+                        "검색 결과가 없습니다. 철자를 바꿔 보세요. 1–1025종은 이미 도감에 있습니다."
+                    } else {
+                        "후보를 고른 뒤 확정하세요. 종은 이미 도감에 있고, 발견만 기록합니다."
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("name_search_button"),
+            ) {
+                Text("이름으로 찾기")
+            }
         }
         item {
             if (!hasPermission) {

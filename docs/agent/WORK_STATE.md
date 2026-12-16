@@ -14,6 +14,10 @@
 - 관례: `data/raw/field_contributions/inbox/{pokemon_id}_*.jpg` → batch_ingest → approve → promote
 - Git `docs/rotomu-refs` 동기화. 로컬 dex.sqlite 풀은 커밋 금지.
 
+## UI 메모
+- 웹/안드로이드: «이름으로 찾아 내 도감에 등록»을 기본 경로로 노출 (종은 dex에 이미 있음).
+- 현장 기여 힌트: `data/raw/field_contributions/inbox/` · `docs/logs/2026-12-16.md`
+
 ## 다음 자율 작업
 1. 사용자가 inbox에 사진을 넣으면 인제스트·검토·승격 자동화
 2. 노트9 GGUF는 차단 시만 보고

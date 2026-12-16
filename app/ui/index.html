@@ -48,7 +48,7 @@
           <button class="nav-button" type="button" data-target="detailPanel">상세</button>
           <button class="nav-button" type="button" data-target="chatPanel">대화</button>
           <button class="nav-button" type="button" data-target="voicePanel">음성</button>
-          <button class="nav-button" type="button" data-target="collectionPanel">저장</button>
+          <button class="nav-button" type="button" data-target="collectionPanel">내 도감</button>
         </nav>
 
         <div class="hinge"></div>
@@ -103,11 +103,23 @@
               <button id="clearButton" class="secondary-command" type="button">다시 시작</button>
             </div>
 
-            <label class="field-label" for="searchInput">이름으로 바로 찾기</label>
-            <div class="search-row">
-              <input id="searchInput" type="search" placeholder="예: 피카츄, 이브이, 냐오부, 이상해씨" autocomplete="off">
-              <button id="searchButton" class="secondary-command" type="button">검색</button>
-            </div>
+            <section class="name-register" aria-labelledby="nameRegisterTitle">
+              <div class="panel-heading compact">
+                <div>
+                  <p class="eyebrow">사진 없이도 · 기본 경로</p>
+                  <h3 id="nameRegisterTitle">이름으로 찾아 내 도감에 등록</h3>
+                </div>
+              </div>
+              <p id="nameRegisterLead" class="name-register-lead">
+                1–1025종은 이미 로컬 도감에 있습니다. 새 종을 만들지 않습니다.
+                이름을 검색해 폼을 고른 뒤, 상세에서 <strong>내 도감에 등록</strong>하세요.
+              </p>
+              <label class="field-label" for="searchInput">포켓몬 이름</label>
+              <div class="search-row">
+                <input id="searchInput" type="search" placeholder="예: 피카츄, 이브이, 냐오부, 이상해씨" autocomplete="off" aria-describedby="nameRegisterLead">
+                <button id="searchButton" class="primary-command" type="button">찾아 등록</button>
+              </div>
+            </section>
 
             <details class="developer-tools">
               <summary>개발용 OCR 텍스트 테스트</summary>
@@ -128,7 +140,7 @@
                 <h3>인식 후보</h3>
               </div>
               <div id="candidateList" class="candidate-list"></div>
-              <p id="scanGuidance" class="save-hint" aria-live="polite">이미지를 선택하거나 이름을 검색하면 후보가 표시됩니다.</p>
+              <p id="scanGuidance" class="save-hint" aria-live="polite">이미지를 찍거나 위에서 이름을 검색하면 후보가 표시됩니다. 후보를 고른 뒤 내 도감에 등록하세요.</p>
             </div>
 
             <aside class="recognition-evidence" aria-labelledby="recognitionEvidenceTitle">
@@ -193,7 +205,7 @@
                 <span id="detailUpdated">-</span>
                 <span>사실 필드와 함께, 맞춘 종의 공식 일러스트를 표시합니다.</span>
               </aside>
-              <button id="saveButton" class="secondary-command full-width" type="button">컬렉션 저장</button>
+              <button id="saveButton" class="primary-command full-width" type="button">내 도감에 등록</button>
               <div class="detail-audio-actions">
                 <button id="detailCryButton" class="secondary-command" type="button" disabled>
                   울음소리 듣기
@@ -206,7 +218,7 @@
                 <input id="detailAutoAudio" type="checkbox">
                 <span>인식 시 울음소리·로토무 안내 자동 재생</span>
               </label>
-              <p id="saveHint" class="save-hint">후보를 확정하면 저장할 수 있습니다.</p>
+              <p id="saveHint" class="save-hint">후보를 확정하면 내 도감(컬렉션)에 등록할 수 있습니다.</p>
             </article>
           </section>
 
@@ -279,26 +291,37 @@
           <section id="collectionPanel" class="tool-panel collection-panel" aria-labelledby="collectionTitle">
             <div class="panel-heading">
               <div>
-                <p class="eyebrow">5 · 기기 내 저장</p>
-                <h2 id="collectionTitle">내 컬렉션</h2>
+                <p class="eyebrow">5 · 기기 내 발견 기록</p>
+                <h2 id="collectionTitle">내 도감</h2>
               </div>
               <span id="collectionCount" class="status-pill">0종</span>
             </div>
+            <p class="panel-lead">
+              여기에는 발견한 종만 쌓입니다. 도감 본체(1–1025종)는 이미 기기에 있고, 스캔·이름 검색으로 등록합니다.
+            </p>
             <section class="generation-progress-section" aria-labelledby="generationProgressTitle">
               <div class="panel-heading compact">
-                <p class="eyebrow">내가 만든 전세대 도감</p>
+                <p class="eyebrow">내가 채운 전세대 기록</p>
                 <h3 id="generationProgressTitle">세대별 수집률</h3>
               </div>
               <div id="generationProgress" class="generation-progress" aria-live="polite"></div>
             </section>
             <div class="collection-tools">
-              <input id="collectionFilter" type="search" placeholder="저장한 이름·타입 검색" aria-label="컬렉션 검색">
+              <input id="collectionFilter" type="search" placeholder="등록한 이름·타입 검색" aria-label="내 도감 검색">
               <button id="shareCardButton" class="secondary-command" type="button">공유 카드</button>
               <button id="exportButton" class="secondary-command" type="button">내보내기</button>
               <button id="clearDataButton" class="danger-command" type="button">내 데이터 삭제</button>
             </div>
             <p id="qualitySummary" class="quality-summary">품질 로그 대기 중</p>
             <div id="collectionList" class="collection-list"></div>
+            <aside class="privacy-card" aria-labelledby="contribHintTitle">
+              <strong id="contribHintTitle">현장 사진 학습 기여 (개발용)</strong>
+              <p>
+                웹 업로더는 아직 없습니다. 촬영본은
+                <code>data/raw/field_contributions/inbox/</code>
+                에 두고 <code>docs/logs/2026-12-16.md</code> 절차로 인제스트합니다.
+              </p>
+            </aside>
             <aside class="privacy-card">
               <strong>로컬 개인정보 안내</strong>
               <p>업로드 이미지는 저장하지 않습니다. 대화는 이어 말하기를 위해 실행 중인 로컬 서버에 최대 30분 보관되며, 위 버튼으로 즉시 삭제할 수 있습니다.</p>
