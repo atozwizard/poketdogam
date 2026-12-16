@@ -73,6 +73,9 @@ const elements = {
   labEvidence: document.querySelector("#labEvidence"),
   fieldEvidence: document.querySelector("#fieldEvidence"),
   toast: document.querySelector("#toast"),
+  fieldPhotoDialog: document.querySelector("#fieldPhotoDialog"),
+  fieldPhotoYes: document.querySelector("#fieldPhotoYes"),
+  fieldPhotoNo: document.querySelector("#fieldPhotoNo"),
 };
 
 const appState = {
@@ -96,7 +99,13 @@ const appState = {
   currentNarrationAudio: null,
   autoNarration: localStorage.getItem("poketdogam.autoNarration") === "true",
   sessionId: localStorage.getItem("poketdogam.sessionId") || null,
+  fieldCoveredIds: new Set(),
+  fieldLocalIds: loadFieldLocalIds(),
+  pendingFieldOfferPokemonId: null,
 };
+
+const FIELD_PHOTO_PROMPT =
+  "도감에 등록되어 있지만 실물 사진이 등록되지 않은 개체입니다. 등록하시겠습니까?";
 
 const statLabels = {
   hp: "HP",
@@ -267,6 +276,14 @@ elements.saveButton.addEventListener("click", () => {
   saveCollection(appState.collection);
   renderCollection();
   showToast(`${appState.detail.name_ko}을(를) 내 도감에 등록했습니다 · ${saved.discovered_count}회`);
+  maybeOfferFieldPhoto(saved.pokemon_id);
+});
+
+elements.fieldPhotoYes?.addEventListener("click", () => {
+  acceptFieldPhotoOffer();
+});
+elements.fieldPhotoNo?.addEventListener("click", () => {
+  declineFieldPhotoOffer();
 });
 
 elements.chatButton.addEventListener("click", sendChat);
@@ -1498,6 +1515,107 @@ function playElectricPing(kind) {
   }
 }
 
+function loadFieldLocalIds() {
+  try {
+    const raw = localStorage.getItem("poketdogam.fieldLocalIds");
+    if (!raw) {
+      return new Set();
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return new Set();
+    }
+    return new Set(
+      parsed
+        .map((value) => Number(value))
+        .filter((value) => Number.isInteger(value) && value >= 1 && value <= 1025),
+    );
+  } catch (_error) {
+    return new Set();
+  }
+}
+
+function saveFieldLocalIds(ids) {
+  localStorage.setItem("poketdogam.fieldLocalIds", JSON.stringify([...ids].sort((a, b) => a - b)));
+}
+
+function hasFieldPhoto(pokemonId) {
+  const id = Number(pokemonId);
+  if (!Number.isInteger(id) || id < 1 || id > 1025) {
+    return false;
+  }
+  return appState.fieldCoveredIds.has(id) || appState.fieldLocalIds.has(id);
+}
+
+function needsFieldPhotoOffer(pokemonId) {
+  const id = Number(pokemonId);
+  if (!Number.isInteger(id) || id < 1 || id > 1025) {
+    return false;
+  }
+  return !hasFieldPhoto(id);
+}
+
+function maybeOfferFieldPhoto(pokemonId) {
+  if (!appState.selectedFile) {
+    return;
+  }
+  if (!needsFieldPhotoOffer(pokemonId)) {
+    return;
+  }
+  appState.pendingFieldOfferPokemonId = Number(pokemonId);
+  if (elements.fieldPhotoDialog) {
+    elements.fieldPhotoDialog.hidden = false;
+  }
+  elements.rotomLine.textContent = FIELD_PHOTO_PROMPT;
+}
+
+function declineFieldPhotoOffer() {
+  appState.pendingFieldOfferPokemonId = null;
+  if (elements.fieldPhotoDialog) {
+    elements.fieldPhotoDialog.hidden = true;
+  }
+  showToast("이번엔 실물 사진을 건너뛸게-로.");
+}
+
+function acceptFieldPhotoOffer() {
+  const pokemonId = Number(appState.pendingFieldOfferPokemonId);
+  const file = appState.selectedFile;
+  if (elements.fieldPhotoDialog) {
+    elements.fieldPhotoDialog.hidden = true;
+  }
+  appState.pendingFieldOfferPokemonId = null;
+  if (!file || !Number.isInteger(pokemonId) || pokemonId < 1 || pokemonId > 1025) {
+    showToast("등록할 촬영본이 없어-로. 다시 촬영한 뒤 확정해 줘-로.");
+    return;
+  }
+  const link = document.createElement("a");
+  link.download = `${pokemonId}_field.jpg`;
+  link.href = URL.createObjectURL(file);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+  appState.fieldLocalIds.add(pokemonId);
+  saveFieldLocalIds(appState.fieldLocalIds);
+  showToast("실물 사진을 인식용으로 등록했어-로. inbox에 넣고 family_field_loop.py를 돌려 줘-로.");
+}
+
+async function loadFieldCoveredSpecies() {
+  try {
+    const response = await fetch("/ui/field_covered_species.json", { cache: "no-store" });
+    if (!response.ok) {
+      return;
+    }
+    const payload = await response.json();
+    const ids = Array.isArray(payload?.pokemon_ids) ? payload.pokemon_ids : [];
+    appState.fieldCoveredIds = new Set(
+      ids
+        .map((value) => Number(value))
+        .filter((value) => Number.isInteger(value) && value >= 1 && value <= 1025),
+    );
+  } catch (_error) {
+    appState.fieldCoveredIds = new Set();
+  }
+}
+
 function showToast(message) {
   elements.toast.textContent = message;
   elements.toast.classList.add("is-visible");
@@ -1747,12 +1865,16 @@ async function clearLocalData() {
       return;
     }
   }
-  ["poketdogam.collection", "poketdogam.qualityEvents", "poketdogam.sessionId"].forEach((key) =>
-    localStorage.removeItem(key),
-  );
+  [
+    "poketdogam.collection",
+    "poketdogam.qualityEvents",
+    "poketdogam.sessionId",
+    "poketdogam.fieldLocalIds",
+  ].forEach((key) => localStorage.removeItem(key));
   appState.collection = [];
   appState.qualityEvents = [];
   appState.sessionId = null;
+  appState.fieldLocalIds = new Set();
   renderCollection();
   showToast("이 기기의 포켓도감 데이터를 삭제했습니다.");
 }
@@ -1844,3 +1966,4 @@ renderDetail();
 renderCollection();
 loadVoiceStatus();
 loadHealth();
+loadFieldCoveredSpecies();

@@ -1,6 +1,6 @@
 # WORK_STATE
 
-갱신: 2026-12-16 11:26:16 UTC+09:00
+갱신: 2026-12-16 23:50:00 UTC+09:00
 
 ## 사용자 운영 지시
 - 멀티에이전트 자율 진행. **특이·크리티컬만** 보고.
@@ -28,6 +28,12 @@
 - 웹/안드로이드: «이름으로 찾아 내 도감에 등록»을 기본 경로로 노출 (종은 dex에 이미 있음).
 - 현장 기여 힌트: `data/raw/field_contributions/inbox/` · `docs/logs/2026-12-16.md`
 
+## 앱 실물 사진 UX
+- 스캔 확정 후, dex에는 있으나 공개·로컬 실물 사진이 없으면 로토무가 «등록하시겠습니까?» (네/아니오)
+- Android: `FieldPhotoRegistry` → `filesDir/field_contributions/inbox/`
+- 웹: `{pokemon_id}_field.jpg` 다운로드 → PC inbox → `family_field_loop.py`
+- 커버리지 자산: `field_covered_species.json` (124종)
+
 ## 다음 자율 작업
-1. Phase A 체크리스트 완료. 사용자가 inbox에 사진을 넣으면 `family_field_loop.py` 로 인제스트·검토·승격
+1. Note9에서 미커버 종 촬영 → 예 → 기기 inbox 확인. PC 승격은 `family_field_loop.py`
 2. 노트9 GGUF는 차단 시만 보고

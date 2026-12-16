@@ -315,11 +315,12 @@
             <p id="qualitySummary" class="quality-summary">품질 로그 대기 중</p>
             <div id="collectionList" class="collection-list"></div>
             <aside class="privacy-card" aria-labelledby="contribHintTitle">
-              <strong id="contribHintTitle">현장 사진 학습 기여 (개발용)</strong>
+              <strong id="contribHintTitle">실물 사진 인식 등록</strong>
               <p>
-                웹 업로더는 아직 없습니다. 촬영본은
-                <code>data/raw/field_contributions/inbox/</code>
-                에 두고 <code>docs/logs/2026-12-16.md</code> 절차로 인제스트합니다.
+                도감 종은 이미 있습니다. 촬영 확정 뒤 로토무가 실물 사진이 없으면 «등록하시겠습니까?»로 묻습니다.
+                «네»면 <code>{pokemon_id}_field.jpg</code>를 받아
+                <code>data/raw/field_contributions/inbox/</code>에 두고
+                <code>family_field_loop.py</code>로 인제스트합니다.
               </p>
             </aside>
             <aside class="privacy-card">
@@ -333,6 +334,26 @@
     </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div
+      id="fieldPhotoDialog"
+      class="field-photo-dialog"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="fieldPhotoDialogTitle"
+    >
+      <div class="field-photo-dialog__panel">
+        <p class="eyebrow">로토무</p>
+        <h2 id="fieldPhotoDialogTitle">실물 사진 등록</h2>
+        <p id="fieldPhotoDialogPrompt">
+          도감에 등록되어 있지만 실물 사진이 등록되지 않은 개체입니다. 등록하시겠습니까?
+        </p>
+        <div class="field-photo-dialog__actions">
+          <button id="fieldPhotoYes" class="primary-command" type="button">네</button>
+          <button id="fieldPhotoNo" class="secondary-command" type="button">아니오</button>
+        </div>
+      </div>
+    </div>
     <script src="/ui/camera-quality.js"></script>
     <script src="/ui/app.js"></script>
   </body>

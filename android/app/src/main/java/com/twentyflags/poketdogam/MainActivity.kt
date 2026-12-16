@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
@@ -90,6 +91,7 @@ private fun PoketdogamScreen() {
     val visualMatcher = remember { VisualMatcher(context, repository) }
     val preferences = remember { context.getSharedPreferences(CollectionStore.PREFS_NAME, 0) }
     val collectionStore = remember { CollectionStore(preferences) }
+    val fieldPhotoRegistry = remember { FieldPhotoRegistry(context, preferences) }
     var collection by remember { mutableStateOf(collectionStore.load()) }
     var autoNarration by remember {
         mutableStateOf(preferences.getBoolean("auto_narration", false))
@@ -98,6 +100,8 @@ private fun PoketdogamScreen() {
         mutableStateOf(preferences.getBoolean(LocalLlmClients.PREF_ENABLED, false))
     }
     var ttsReady by remember { mutableStateOf(false) }
+    var pendingCaptureFile by remember { mutableStateOf<File?>(null) }
+    var fieldPhotoOffer by remember { mutableStateOf<DexDetail?>(null) }
     val textToSpeech = remember {
         TextToSpeech(context) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
@@ -174,6 +178,40 @@ private fun PoketdogamScreen() {
         voiceController.playCryThenNarration(selected)
     }
 
+    fun clearPendingCapture() {
+        pendingCaptureFile?.delete()
+        pendingCaptureFile = null
+    }
+
+    fun declineFieldPhotoOffer() {
+        fieldPhotoOffer = null
+        clearPendingCapture()
+        status = FieldPhotoCopy.DECLINED
+    }
+
+    fun acceptFieldPhotoOffer() {
+        val selected = fieldPhotoOffer
+        val capture = pendingCaptureFile
+        fieldPhotoOffer = null
+        if (selected == null) {
+            clearPendingCapture()
+            status = FieldPhotoCopy.MISSING_CAPTURE
+            return
+        }
+        if (capture == null || !capture.isFile) {
+            clearPendingCapture()
+            status = FieldPhotoCopy.MISSING_CAPTURE
+            return
+        }
+        val saved = fieldPhotoRegistry.registerFromCapture(selected.pokemonId, capture)
+        clearPendingCapture()
+        status = if (saved != null) {
+            FieldPhotoCopy.ACCEPTED
+        } else {
+            "실물 사진 저장에 실패했어-로. 저장 공간을 확인해 줘-로."
+        }
+    }
+
     fun confirmAndCollect(candidate: DexCandidate) {
         val selected = repository.detail(candidate.formId)
         if (selected == null || selected.pokemonId !in 1..1025) {
@@ -193,6 +231,42 @@ private fun PoketdogamScreen() {
         val saved = next.first()
         status = "${selected.nameKo} · ${selected.formName} 확정 · 내 도감 등록 (${saved.discoveredCount}회)"
         if (autoNarration) speak(selected)
+        val capture = pendingCaptureFile
+        if (capture != null && capture.isFile && fieldPhotoRegistry.needsOffer(selected.pokemonId)) {
+            fieldPhotoOffer = selected
+            status = FieldPhotoCopy.PROMPT
+        } else if (capture != null && !fieldPhotoRegistry.needsOffer(selected.pokemonId)) {
+            clearPendingCapture()
+        }
+    }
+
+    if (fieldPhotoOffer != null) {
+        AlertDialog(
+            onDismissRequest = { declineFieldPhotoOffer() },
+            title = { Text("로토무") },
+            text = {
+                Text(
+                    FieldPhotoCopy.PROMPT,
+                    modifier = Modifier.testTag("field_photo_offer_prompt"),
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { acceptFieldPhotoOffer() },
+                    modifier = Modifier.testTag("field_photo_offer_yes"),
+                ) {
+                    Text(FieldPhotoCopy.YES)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { declineFieldPhotoOffer() },
+                    modifier = Modifier.testTag("field_photo_offer_no"),
+                ) {
+                    Text(FieldPhotoCopy.NO)
+                }
+            },
+        )
     }
 
     LazyColumn(
@@ -322,13 +396,16 @@ private fun PoketdogamScreen() {
                 onClick = {
                     scanInFlight = true
                     status = "OCR과 외형 임베딩을 결합하는 중…"
+                    clearPendingCapture()
+                    fieldPhotoOffer = null
                     captureAndRecognize(
                         activity = activity,
                         controller = cameraController,
                         repository = repository,
                         visualMatcher = visualMatcher,
-                        onCandidates = { result ->
+                        onCandidates = { result, captureFile ->
                             scanInFlight = false
+                            pendingCaptureFile = captureFile
                             candidates = result
                             detail = null
                             if (candidates.isEmpty()) {
@@ -344,6 +421,7 @@ private fun PoketdogamScreen() {
                         },
                         onError = { message ->
                             scanInFlight = false
+                            clearPendingCapture()
                             status =
                                 "$message «${RotomScanTips.searchFallbackCta}»로 이어갈 수 있어-로."
                             showRecoveryTips = true
@@ -595,7 +673,7 @@ private fun captureAndRecognize(
     controller: LifecycleCameraController,
     repository: DexRepository,
     visualMatcher: VisualMatcher,
-    onCandidates: (List<DexCandidate>) -> Unit,
+    onCandidates: (List<DexCandidate>, File?) -> Unit,
     onError: (String) -> Unit,
 ) {
     val temporaryImage = runCatching {
@@ -641,9 +719,15 @@ private fun captureAndRecognize(
                     val visual = visualCandidates ?: return
                     if (!completed.compareAndSet(false, true)) return
                     timeoutHandler.removeCallbacksAndMessages(null)
-                    temporaryImage.delete()
                     executor.shutdown()
-                    onCandidates(repository.fuse(ocr, visual, limit = 3))
+                    // 확정 후 실물 사진 제안용으로 촬영본을 남긴다.
+                    val keep = if (temporaryImage.isFile && temporaryImage.length() > 0L) {
+                        temporaryImage
+                    } else {
+                        temporaryImage.delete()
+                        null
+                    }
+                    onCandidates(repository.fuse(ocr, visual, limit = 3), keep)
                 }
 
                 timeoutHandler.postDelayed(
