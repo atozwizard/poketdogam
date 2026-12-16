@@ -2272,6 +2272,102 @@
       "attribution": "\"Sobble in Miyako, Iwate 80 (Jodogahama beach)\" by Kasadera is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
       "expected_pokemon_id": 816,
       "object_kind": "figure_or_toy"
+    },
+    {
+      "source_title": "Uxie in Ise, Mie 4 (Ise Grand Shrine; the Outer Shrine)",
+      "source_creator": "Kasadera",
+      "source_creator_url": "https://www.flickr.com/photos/42160904@N08",
+      "source_landing_url": "https://www.flickr.com/photos/42160904@N08/13164106853",
+      "license_code": "by",
+      "license_version": "2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "attribution": "\"Uxie in Ise, Mie 4 (Ise Grand Shrine; the Outer Shrine)\" by Kasadera is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+      "expected_pokemon_id": 480,
+      "object_kind": "figure_or_toy"
+    },
+    {
+      "source_title": "Mesprit in Misaki, Osaka 3 (Misaki Park)",
+      "source_creator": "Kasadera",
+      "source_creator_url": "https://www.flickr.com/photos/42160904@N08",
+      "source_landing_url": "https://www.flickr.com/photos/42160904@N08/21506898096",
+      "license_code": "by",
+      "license_version": "2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "attribution": "\"Mesprit in Misaki, Osaka 3 (Misaki Park)\" by Kasadera is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+      "expected_pokemon_id": 481,
+      "object_kind": "figure_or_toy"
+    },
+    {
+      "source_title": "Azelf in Tsuruga, Fukui 16 (Kehi Pine Grove)",
+      "source_creator": "Kasadera",
+      "source_creator_url": "https://www.flickr.com/photos/42160904@N08",
+      "source_landing_url": "https://www.flickr.com/photos/42160904@N08/5798081577",
+      "license_code": "by",
+      "license_version": "2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "attribution": "\"Azelf in Tsuruga, Fukui 16 (Kehi Pine Grove)\" by Kasadera is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+      "expected_pokemon_id": 482,
+      "object_kind": "figure_or_toy"
+    },
+    {
+      "source_title": "Perfect Hundo Azelf cp1834 Catch Card - Caught after a Remote Raid in New Jersey in Pokemon Go",
+      "source_creator": "avlxyz",
+      "source_creator_url": "https://www.flickr.com/photos/10559879@N00",
+      "source_landing_url": "https://www.flickr.com/photos/10559879@N00/52959213597",
+      "license_code": "by-nc",
+      "license_version": "2.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/2.0/",
+      "attribution": "\"Perfect Hundo Azelf cp1834 Catch Card - Caught after a Remote Raid in New Jersey in Pokemon Go\" by avlxyz is licensed under CC BY-NC 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc/2.0/.",
+      "expected_pokemon_id": 482,
+      "object_kind": "user_screenshot"
+    },
+    {
+      "source_title": "_MG_1813",
+      "source_creator": "firecloak",
+      "source_creator_url": "https://www.flickr.com/photos/68488981@N06",
+      "source_landing_url": "https://www.flickr.com/photos/68488981@N06/39181993632",
+      "license_code": "by",
+      "license_version": "2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "attribution": "\"_MG_1813\" by firecloak is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+      "expected_pokemon_id": 778,
+      "object_kind": "figure_or_toy"
+    },
+    {
+      "source_title": "Glaceon in Yurihama, Tottori 4 (Enchoen)",
+      "source_creator": "Kasadera",
+      "source_creator_url": "https://www.flickr.com/photos/42160904@N08",
+      "source_landing_url": "https://www.flickr.com/photos/42160904@N08/3971760732",
+      "license_code": "by",
+      "license_version": "2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "attribution": "\"Glaceon in Yurihama, Tottori 4 (Enchoen)\" by Kasadera is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+      "expected_pokemon_id": 471,
+      "object_kind": "figure_or_toy"
+    },
+    {
+      "source_title": "Raboot in Hakone, Kanagawa 32 (Owakudani)",
+      "source_creator": "Kasadera",
+      "source_creator_url": "https://www.flickr.com/photos/42160904@N08",
+      "source_landing_url": "https://www.flickr.com/photos/42160904@N08/53873461684",
+      "license_code": "by",
+      "license_version": "2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "attribution": "\"Raboot in Hakone, Kanagawa 32 (Owakudani)\" by Kasadera is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+      "expected_pokemon_id": 814,
+      "object_kind": "figure_or_toy"
+    },
+    {
+      "source_title": "Quaxly in Takahashi, Okayama 33 (Bitchu Matsuyama Castle)",
+      "source_creator": "Kasadera",
+      "source_creator_url": "https://www.flickr.com/photos/42160904@N08",
+      "source_landing_url": "https://www.flickr.com/photos/42160904@N08/53845613028",
+      "license_code": "by",
+      "license_version": "2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "attribution": "\"Quaxly in Takahashi, Okayama 33 (Bitchu Matsuyama Castle)\" by Kasadera is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+      "expected_pokemon_id": 912,
+      "object_kind": "figure_or_toy"
     }
   ]
 }

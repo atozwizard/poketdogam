@@ -469,7 +469,7 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 468,Togekiss,토게키스,4,0,True,in_game_only,False,maintain
 469,Yanmega,메가자리,4,0,True,in_game_only,False,maintain
 470,Leafeon,리피아,4,1,True,field_covered,True,maintain
-471,Glaceon,글레이시아,4,0,True,in_game_only,True,core
+471,Glaceon,글레이시아,4,1,True,field_covered,True,maintain
 472,Gliscor,글라이온,4,0,True,in_game_only,False,maintain
 473,Mamoswine,맘모꾸리,4,0,True,in_game_only,False,maintain
 474,Porygon-Z,폴리곤Z,4,0,True,in_game_only,False,maintain
@@ -478,9 +478,9 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 477,Dusknoir,야느와르몽,4,0,True,in_game_only,False,maintain
 478,Froslass,눈여아,4,0,True,in_game_only,False,maintain
 479,Rotom,로토무,4,0,True,in_game_only,False,maintain
-480,Uxie,유크시,4,0,True,in_game_only,True,core
-481,Mesprit,엠라이트,4,0,True,in_game_only,True,core
-482,Azelf,아그놈,4,0,True,in_game_only,True,core
+480,Uxie,유크시,4,1,True,field_covered,True,maintain
+481,Mesprit,엠라이트,4,1,True,field_covered,True,maintain
+482,Azelf,아그놈,4,2,True,field_covered,True,maintain
 483,Dialga,디아루가,4,0,True,in_game_only,False,maintain
 484,Palkia,펄기아,4,0,True,in_game_only,False,maintain
 485,Heatran,히드런,4,0,True,in_game_only,False,maintain
@@ -776,7 +776,7 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 775,Komala,자말라,7,0,True,in_game_only,False,maintain
 776,Turtonator,폭거북스,7,0,True,in_game_only,False,maintain
 777,Togedemaru,토게데마루,7,0,True,in_game_only,False,maintain
-778,Mimikyu,따라큐,7,0,True,in_game_only,True,core
+778,Mimikyu,따라큐,7,1,True,field_covered,True,maintain
 779,Bruxish,치갈기,7,0,True,in_game_only,False,maintain
 780,Drampa,할비롱,7,0,True,in_game_only,False,maintain
 781,Dhelmise,타타륜,7,0,True,in_game_only,False,maintain
@@ -812,7 +812,7 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 811,Thwackey,채키몽,8,0,True,in_game_only,True,core
 812,Rillaboom,고릴타,8,0,True,in_game_only,True,core
 813,Scorbunny,염버니,8,1,True,field_covered,True,maintain
-814,Raboot,래비풋,8,0,True,in_game_only,True,core
+814,Raboot,래비풋,8,1,True,field_covered,True,maintain
 815,Cinderace,에이스번,8,1,True,field_covered,True,maintain
 816,Sobble,울머기,8,1,True,field_covered,True,maintain
 817,Drizzile,누겔레온,8,0,True,in_game_only,True,core
@@ -910,7 +910,7 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 909,Fuecoco,뜨아거,9,0,True,in_game_only,True,core
 910,Crocalor,악뜨거,9,0,True,in_game_only,True,core
 911,Skeledirge,라우드본,9,0,True,in_game_only,True,core
-912,Quaxly,꾸왁스,9,0,True,in_game_only,True,core
+912,Quaxly,꾸왁스,9,1,True,field_covered,True,maintain
 913,Quaxwell,아꾸왁,9,0,True,in_game_only,True,core
 914,Quaquaval,웨이니발,9,0,True,in_game_only,True,core
 915,Lechonk,맛보돈,9,0,True,in_game_only,False,maintain

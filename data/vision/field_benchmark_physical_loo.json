@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "benchmark": "open_license_user_photography_field_pilot",
-  "created_at": "2026-12-15T15:19:48+00:00",
+  "created_at": "2026-12-16T00:08:53+00:00",
   "reference_mode": "physical_loo",
   "ocr_object_kinds": [
     "card",
     "user_screenshot"
   ],
   "scope": {
-    "sample_count": 189,
-    "covered_species_count": 116,
+    "sample_count": 197,
+    "covered_species_count": 123,
     "covered_creator_count": 32,
     "generation_1_species_target": 151,
     "raw_media_committed": false,
@@ -25,13 +25,13 @@
     }
   },
   "aggregate": {
-    "sample_count": 189,
-    "visual_species_recall_at_1": 0.291,
-    "visual_species_recall_at_3": 0.3492,
-    "raw_visual_species_recall_at_1": 0.291,
-    "raw_visual_species_recall_at_3": 0.3492,
-    "fused_species_recall_at_1": 0.3122,
-    "fused_species_recall_at_3": 0.3757
+    "sample_count": 197,
+    "visual_species_recall_at_1": 0.2741,
+    "visual_species_recall_at_3": 0.335,
+    "raw_visual_species_recall_at_1": 0.2741,
+    "raw_visual_species_recall_at_3": 0.335,
+    "fused_species_recall_at_1": 0.2944,
+    "fused_species_recall_at_3": 0.3604
   },
   "by_object_kind": {
     "card": {
@@ -44,13 +44,13 @@
       "fused_species_recall_at_3": 0.5
     },
     "figure_or_toy": {
-      "sample_count": 149,
-      "visual_species_recall_at_1": 0.3423,
-      "visual_species_recall_at_3": 0.4094,
-      "raw_visual_species_recall_at_1": 0.3423,
-      "raw_visual_species_recall_at_3": 0.4094,
-      "fused_species_recall_at_1": 0.3356,
-      "fused_species_recall_at_3": 0.4094
+      "sample_count": 156,
+      "visual_species_recall_at_1": 0.3205,
+      "visual_species_recall_at_3": 0.391,
+      "raw_visual_species_recall_at_1": 0.3205,
+      "raw_visual_species_recall_at_3": 0.391,
+      "fused_species_recall_at_1": 0.3141,
+      "fused_species_recall_at_3": 0.391
     },
     "goods": {
       "sample_count": 2,
@@ -71,13 +71,13 @@
       "fused_species_recall_at_3": 0.0741
     },
     "user_screenshot": {
-      "sample_count": 7,
-      "visual_species_recall_at_1": 0.2857,
-      "visual_species_recall_at_3": 0.2857,
-      "raw_visual_species_recall_at_1": 0.2857,
-      "raw_visual_species_recall_at_3": 0.2857,
-      "fused_species_recall_at_1": 0.7143,
-      "fused_species_recall_at_3": 0.7143
+      "sample_count": 8,
+      "visual_species_recall_at_1": 0.25,
+      "visual_species_recall_at_3": 0.25,
+      "raw_visual_species_recall_at_1": 0.25,
+      "raw_visual_species_recall_at_3": 0.25,
+      "fused_species_recall_at_1": 0.625,
+      "fused_species_recall_at_3": 0.625
     }
   },
   "by_creator": {
@@ -208,16 +208,16 @@
       "fused_species_recall_at_3": 0.0
     },
     "70bd1f796b5f": {
-      "sample_count": 126,
-      "visual_species_recall_at_1": 0.3889,
-      "visual_species_recall_at_3": 0.4524,
-      "raw_visual_species_recall_at_1": 0.3889,
-      "raw_visual_species_recall_at_3": 0.4524,
-      "fused_species_recall_at_1": 0.381,
-      "fused_species_recall_at_3": 0.4524
+      "sample_count": 132,
+      "visual_species_recall_at_1": 0.3636,
+      "visual_species_recall_at_3": 0.4318,
+      "raw_visual_species_recall_at_1": 0.3636,
+      "raw_visual_species_recall_at_3": 0.4318,
+      "fused_species_recall_at_1": 0.3561,
+      "fused_species_recall_at_3": 0.4318
     },
     "83838629fa78": {
-      "sample_count": 1,
+      "sample_count": 2,
       "visual_species_recall_at_1": 0.0,
       "visual_species_recall_at_3": 0.0,
       "raw_visual_species_recall_at_1": 0.0,
@@ -352,13 +352,13 @@
       "fused_species_recall_at_3": 0.0
     },
     "f4540aecc350": {
-      "sample_count": 6,
-      "visual_species_recall_at_1": 0.3333,
-      "visual_species_recall_at_3": 0.3333,
-      "raw_visual_species_recall_at_1": 0.3333,
-      "raw_visual_species_recall_at_3": 0.3333,
-      "fused_species_recall_at_1": 0.5,
-      "fused_species_recall_at_3": 0.5
+      "sample_count": 7,
+      "visual_species_recall_at_1": 0.2857,
+      "visual_species_recall_at_3": 0.2857,
+      "raw_visual_species_recall_at_1": 0.2857,
+      "raw_visual_species_recall_at_3": 0.2857,
+      "fused_species_recall_at_1": 0.4286,
+      "fused_species_recall_at_3": 0.4286
     },
     "f62e7ddd8bd1": {
       "sample_count": 1,
@@ -371,12 +371,12 @@
     }
   },
   "latency_ms": {
-    "mean": 356.03,
-    "p95": 2680.48
+    "mean": 163.66,
+    "p95": 1230.19
   },
   "sample_recall_target_met": false,
   "generation_wide_90_percent_claimable": false,
-  "failure_count": 118,
+  "failure_count": 126,
   "failure_samples": [
     {
       "sample_id": "59075102-781",
@@ -394,8 +394,8 @@
       ],
       "fused_candidate_ids": [
         5,
-        43,
-        145
+        145,
+        154
       ]
     },
     {
@@ -665,17 +665,17 @@
       "visual_candidate_ids": [
         282,
         5,
-        385
+        482
       ],
       "raw_visual_candidate_ids": [
         282,
         5,
-        385
+        482
       ],
       "fused_candidate_ids": [
         282,
         5,
-        151
+        385
       ]
     },
     {
@@ -783,19 +783,19 @@
       "expected_pokemon_id": 470,
       "object_kind": "plush",
       "visual_candidate_ids": [
+        778,
         77,
-        258,
-        136
+        258
       ],
       "raw_visual_candidate_ids": [
+        778,
         77,
-        258,
-        136
+        258
       ],
       "fused_candidate_ids": [
-        25,
         39,
-        77
+        77,
+        136
       ]
     },
     {
@@ -823,14 +823,14 @@
       "expected_pokemon_id": 77,
       "object_kind": "user_screenshot",
       "visual_candidate_ids": [
+        778,
         4,
-        59,
-        647
+        59
       ],
       "raw_visual_candidate_ids": [
+        778,
         4,
-        59,
-        647
+        59
       ],
       "fused_candidate_ids": [
         10,
@@ -1224,18 +1224,18 @@
       "object_kind": "figure_or_toy",
       "visual_candidate_ids": [
         2,
-        157,
-        495
+        480,
+        157
       ],
       "raw_visual_candidate_ids": [
         2,
-        157,
-        495
+        480,
+        157
       ],
       "fused_candidate_ids": [
         2,
         140,
-        145
+        157
       ]
     },
     {

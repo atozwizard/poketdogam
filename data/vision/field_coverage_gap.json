@@ -10,26 +10,26 @@
     "popular_core_species": 150
   },
   "current": {
-    "eligible_field_samples": 189,
-    "field_covered_species": 116,
+    "eligible_field_samples": 197,
+    "field_covered_species": 123,
     "field_covered_creators": 32,
     "in_game_embedded_species": 1025,
     "popular_core_total": 150,
-    "popular_core_field_covered": 105,
+    "popular_core_field_covered": 112,
     "object_kind_counts": {
       "card": 4,
-      "figure_or_toy": 149,
+      "figure_or_toy": 156,
       "goods": 2,
       "plush": 27,
-      "user_screenshot": 7
+      "user_screenshot": 8
     }
   },
   "gaps": {
-    "field_species": 909,
+    "field_species": 902,
     "field_creators": 0,
-    "field_samples": 264,
+    "field_samples": 256,
     "in_game_species": 0,
-    "popular_core_field": 45
+    "popular_core_field": 38
   },
   "contribution_brief": [
     "Photograph cards, plush, figures, stickers, goods, or capture clean screenshots.",
@@ -3841,16 +3841,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 471,
-      "name_en": "Glaceon",
-      "name_ko": "글레이시아",
-      "generation": 4,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 472,
       "name_en": "Gliscor",
       "name_ko": "글라이온",
@@ -3928,36 +3918,6 @@
       "sample_count": 0,
       "in_game_embedded": true,
       "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 480,
-      "name_en": "Uxie",
-      "name_ko": "유크시",
-      "generation": 4,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 481,
-      "name_en": "Mesprit",
-      "name_ko": "엠라이트",
-      "generation": 4,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 482,
-      "name_en": "Azelf",
-      "name_ko": "아그놈",
-      "generation": 4,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
       "status": "in_game_only"
     },
     {
@@ -6681,16 +6641,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 778,
-      "name_en": "Mimikyu",
-      "name_ko": "따라큐",
-      "generation": 7,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 779,
       "name_en": "Bruxish",
       "name_ko": "치갈기",
@@ -7024,16 +6974,6 @@
       "pokemon_id": 812,
       "name_en": "Rillaboom",
       "name_ko": "고릴타",
-      "generation": 8,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 814,
-      "name_en": "Raboot",
-      "name_ko": "래비풋",
       "generation": 8,
       "sample_count": 0,
       "in_game_embedded": true,
@@ -7984,16 +7924,6 @@
       "pokemon_id": 911,
       "name_en": "Skeledirge",
       "name_ko": "라우드본",
-      "generation": 9,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 912,
-      "name_en": "Quaxly",
-      "name_ko": "꾸왁스",
       "generation": 9,
       "sample_count": 0,
       "in_game_embedded": true,
@@ -10033,6 +9963,46 @@
       "status": "field_covered"
     },
     {
+      "pokemon_id": 471,
+      "name_en": "Glaceon",
+      "name_ko": "글레이시아",
+      "generation": 4,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 480,
+      "name_en": "Uxie",
+      "name_ko": "유크시",
+      "generation": 4,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 481,
+      "name_en": "Mesprit",
+      "name_ko": "엠라이트",
+      "generation": 4,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 482,
+      "name_en": "Azelf",
+      "name_ko": "아그놈",
+      "generation": 4,
+      "sample_count": 2,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
       "pokemon_id": 487,
       "name_en": "Giratina",
       "name_ko": "기라티나",
@@ -10263,9 +10233,29 @@
       "status": "field_covered"
     },
     {
+      "pokemon_id": 778,
+      "name_en": "Mimikyu",
+      "name_ko": "따라큐",
+      "generation": 7,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
       "pokemon_id": 813,
       "name_en": "Scorbunny",
       "name_ko": "염버니",
+      "generation": 8,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 814,
+      "name_en": "Raboot",
+      "name_ko": "래비풋",
       "generation": 8,
       "sample_count": 1,
       "in_game_embedded": true,
@@ -10287,6 +10277,16 @@
       "name_en": "Sobble",
       "name_ko": "울머기",
       "generation": 8,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 912,
+      "name_en": "Quaxly",
+      "name_ko": "꾸왁스",
+      "generation": 9,
       "sample_count": 1,
       "in_game_embedded": true,
       "covered_core": true,
