@@ -88,6 +88,8 @@ dependencies {
     implementation("com.google.mediapipe:tasks-vision:0.10.29")
 
     testImplementation("junit:junit:4.13.2")
+    // JVM 단위 테스트에서 android.jar stub org.json 대신 실제 구현을 쓴다.
+    testImplementation("org.json:json:20250517")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:rules:1.6.1")

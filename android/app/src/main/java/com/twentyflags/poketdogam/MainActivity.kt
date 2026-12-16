@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,11 +32,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +62,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val SCAN_TIMEOUT_MS = 15_000L
+private val TipBulletColor = Color(0xFF8A4B00)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,7 +81,9 @@ private fun PoketdogamScreen() {
     val activity = context as ComponentActivity
     val repository = remember { DexRepository(context) }
     val visualMatcher = remember { VisualMatcher(context, repository) }
-    val preferences = remember { context.getSharedPreferences("poketdogam", 0) }
+    val preferences = remember { context.getSharedPreferences(CollectionStore.PREFS_NAME, 0) }
+    val collectionStore = remember { CollectionStore(preferences) }
+    var collection by remember { mutableStateOf(collectionStore.load()) }
     var autoNarration by remember {
         mutableStateOf(preferences.getBoolean("auto_narration", false))
     }
@@ -104,8 +110,15 @@ private fun PoketdogamScreen() {
     var detail by remember { mutableStateOf<DexDetail?>(null) }
     var scanInFlight by remember { mutableStateOf(false) }
     var nameQuery by remember { mutableStateOf("") }
+    var showRecoveryTips by remember { mutableStateOf(false) }
     var status by remember {
         mutableStateOf("1–1025종은 이미 도감에 있습니다. 이름으로 찾거나 촬영해 등록하세요.")
+    }
+    val generationProgress = remember(collection) {
+        CollectionCodec.generationProgress(collection)
+    }
+    val uniqueSpeciesCount = remember(collection) {
+        CollectionCodec.uniqueSpeciesCount(collection)
     }
     val voiceController = remember(textToSpeech, audioPlayer, llmClient) {
         RotomVoiceController(
@@ -141,6 +154,26 @@ private fun PoketdogamScreen() {
         voiceController.playCryThenNarration(selected)
     }
 
+    fun confirmAndCollect(candidate: DexCandidate) {
+        val selected = repository.detail(candidate.formId)
+        if (selected == null || selected.pokemonId !in 1..1025) {
+            status = "도감에 없는 종은 등록할 수 없습니다. 1–1025종만 저장합니다."
+            showRecoveryTips = false
+            return
+        }
+        detail = selected
+        showRecoveryTips = false
+        val next = collectionStore.addConfirmed(selected)
+        if (next == null) {
+            status = "${selected.nameKo}은(는) 도감 범위 밖이라 저장하지 않았습니다."
+            return
+        }
+        collection = next
+        val saved = next.first()
+        status = "${selected.nameKo} · ${selected.formName} 확정 · 내 도감 등록 (${saved.discoveredCount}회)"
+        if (autoNarration) speak(selected)
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -173,14 +206,17 @@ private fun PoketdogamScreen() {
                     val query = nameQuery.trim()
                     if (query.isEmpty()) {
                         status = "검색할 이름을 입력하세요."
+                        showRecoveryTips = false
                         return@Button
                     }
                     candidates = repository.match(query, limit = 5)
                     detail = null
-                    status = if (candidates.isEmpty()) {
-                        "검색 결과가 없습니다. 철자를 바꿔 보세요. 1–1025종은 이미 도감에 있습니다."
+                    if (candidates.isEmpty()) {
+                        status = "검색 결과가 없습니다. 철자를 바꿔 보세요. 1–1025종은 이미 도감에 있습니다."
+                        showRecoveryTips = true
                     } else {
-                        "후보를 고른 뒤 확정하세요. 종은 이미 도감에 있고, 발견만 기록합니다."
+                        status = "후보를 고른 뒤 확정하세요. 종은 이미 도감에 있고, 발견만 기록합니다."
+                        showRecoveryTips = false
                     }
                 },
                 modifier = Modifier
@@ -267,15 +303,18 @@ private fun PoketdogamScreen() {
                             scanInFlight = false
                             candidates = result
                             detail = null
-                            status = if (candidates.isEmpty()) {
-                                "후보를 찾지 못했습니다. 조명을 밝게 하고 대상을 70% 이상 채우세요. 카드는 이름을 카드명 영역에 맞추세요."
+                            if (candidates.isEmpty()) {
+                                status = "후보를 찾지 못했어-로. 아래 팁을 보고 다시 시도해줘-로."
+                                showRecoveryTips = true
                             } else {
-                                "Top-${candidates.size} 후보입니다. 정확한 폼을 선택해 주세요."
+                                status = "Top-${candidates.size} 후보입니다. 정확한 폼을 선택해 확정하세요. (확인 필요)"
+                                showRecoveryTips = true
                             }
                         },
                         onError = { message ->
                             scanInFlight = false
                             status = message
+                            showRecoveryTips = true
                         },
                     )
                 },
@@ -286,13 +325,28 @@ private fun PoketdogamScreen() {
                 Text(if (scanInFlight) "분석 중…" else "촬영하고 이름+외형 분석")
             }
         }
+        if (showRecoveryTips) {
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("rotom_recovery_tips"),
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("로토무 복구 팁", style = MaterialTheme.typography.titleSmall)
+                        RotomScanTips.recoveryTips.forEach { tip ->
+                            Text("· $tip", color = TipBulletColor)
+                        }
+                    }
+                }
+            }
+        }
         items(candidates) { candidate ->
             OutlinedButton(
-                onClick = {
-                    detail = repository.detail(candidate.formId)
-                    status = "${candidate.nameKo} ${candidate.formName} 폼을 확정했습니다."
-                    detail?.let { if (autoNarration) speak(it) }
-                },
+                onClick = { confirmAndCollect(candidate) },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 val number = if (candidate.pokemonId > 0) {
@@ -369,6 +423,88 @@ private fun PoketdogamScreen() {
                 }
             }
         }
+        item {
+            Text("세대별 수집률", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "내 도감 ${uniqueSpeciesCount}종 · 앱 재실행 후에도 유지",
+                color = Color(0xFF3A3A3C),
+                modifier = Modifier.testTag("collection_species_count"),
+            )
+        }
+        items(generationProgress) { progress ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("generation_progress_${progress.generation}"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("${progress.generation}세대")
+                    Text("${progress.owned} / ${progress.total}종 · ${progress.percent}%")
+                }
+                LinearProgressIndicator(
+                    progress = {
+                        if (progress.total <= 0) {
+                            0f
+                        } else {
+                            progress.owned.toFloat() / progress.total.toFloat()
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp),
+                )
+            }
+        }
+        item {
+            Text("내 도감 목록", style = MaterialTheme.typography.titleMedium)
+            if (collection.isEmpty()) {
+                Text(
+                    "아직 등록한 종이 없습니다. 후보를 확정하면 여기에 쌓입니다.",
+                    color = Color(0xFF3A3A3C),
+                )
+            }
+        }
+        items(collection, key = { it.formId }) { entry ->
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("collection_item_${entry.formId}"),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        val number = "No.${entry.pokemonId.toString().padStart(4, '0')}"
+                        Text("$number ${entry.nameKo}", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "${entry.generation}세대 · ${entry.types.joinToString("/")} · ${entry.discoveredCount}회",
+                            color = Color(0xFF3A3A3C),
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            collection = collectionStore.remove(entry.formId)
+                            status = "${entry.nameKo}을(를) 내 도감에서 삭제했습니다."
+                            if (detail?.formId == entry.formId) {
+                                detail = null
+                            }
+                        },
+                        modifier = Modifier.testTag("collection_remove_${entry.formId}"),
+                    ) {
+                        Text("삭제")
+                    }
+                }
+            }
+        }
+        item { Spacer(modifier = Modifier.height(24.dp)) }
     }
 }
 
