@@ -1,6 +1,6 @@
 # WORK_STATE
 
-갱신: 2026-12-16 11:24:25 UTC+09:00
+갱신: 2026-12-16 11:26:16 UTC+09:00
 
 ## 사용자 운영 지시
 - 멀티에이전트 자율 진행. **특이·크리티컬만** 보고.
@@ -21,7 +21,7 @@
 - [x] A3 자동 낭독 안정화 (cry→로컬 낭독/TTS, LLM 실패 시 `buildNarration`, 재생 generation으로 중첩 방지, 자동 낭독 토글)
 - [x] A4 이름 검색 폴백 보강 (실패·저신뢰 시 «한/영 이름으로 찾아 등록» 한 탭 → 동일 확정·저장)
 - [x] A5 세대별 수집률·개별 삭제 (Android UI)
-- [ ] A6 가족 필드 기여 루프 (CLI)
+- [x] A6 가족 필드 기여 루프 (CLI: `scripts/family_field_loop.py`, inbox→ingest→approve→promote)
 - [x] A7 실패 팁 ≥3 + 짧은 챗 (진화·약점·타입 제안 질문, 로컬 Dex 템플릿만)
 
 ## UI 메모
@@ -29,5 +29,5 @@
 - 현장 기여 힌트: `data/raw/field_contributions/inbox/` · `docs/logs/2026-12-16.md`
 
 ## 다음 자율 작업
-1. 사용자가 inbox에 사진을 넣으면 인제스트·검토·승격 자동화 (A6)
+1. Phase A 체크리스트 완료. 사용자가 inbox에 사진을 넣으면 `family_field_loop.py` 로 인제스트·검토·승격
 2. 노트9 GGUF는 차단 시만 보고
