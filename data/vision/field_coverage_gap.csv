@@ -698,7 +698,7 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 697,Tyrantrum,견고라스,6,0,True,in_game_only,False,maintain
 698,Amaura,아마루스,6,0,True,in_game_only,False,maintain
 699,Aurorus,아마루르가,6,0,True,in_game_only,False,maintain
-700,Sylveon,님피아,6,0,True,in_game_only,True,core
+700,Sylveon,님피아,6,1,True,field_covered,True,maintain
 701,Hawlucha,루차불,6,0,True,in_game_only,False,maintain
 702,Dedenne,데덴네,6,0,True,in_game_only,False,maintain
 703,Carbink,멜리시,6,0,True,in_game_only,False,maintain

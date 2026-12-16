@@ -10,26 +10,26 @@
     "popular_core_species": 150
   },
   "current": {
-    "eligible_field_samples": 197,
-    "field_covered_species": 123,
+    "eligible_field_samples": 198,
+    "field_covered_species": 124,
     "field_covered_creators": 32,
     "in_game_embedded_species": 1025,
     "popular_core_total": 150,
-    "popular_core_field_covered": 112,
+    "popular_core_field_covered": 113,
     "object_kind_counts": {
       "card": 4,
-      "figure_or_toy": 156,
+      "figure_or_toy": 157,
       "goods": 2,
       "plush": 27,
       "user_screenshot": 8
     }
   },
   "gaps": {
-    "field_species": 902,
+    "field_species": 901,
     "field_creators": 0,
-    "field_samples": 256,
+    "field_samples": 255,
     "in_game_species": 0,
-    "popular_core_field": 38
+    "popular_core_field": 37
   },
   "contribution_brief": [
     "Photograph cards, plush, figures, stickers, goods, or capture clean screenshots.",
@@ -5931,16 +5931,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 700,
-      "name_en": "Sylveon",
-      "name_ko": "님피아",
-      "generation": 6,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 701,
       "name_en": "Hawlucha",
       "name_ko": "루차불",
@@ -10156,6 +10146,16 @@
       "pokemon_id": 658,
       "name_en": "Greninja",
       "name_ko": "개굴닌자",
+      "generation": 6,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 700,
+      "name_en": "Sylveon",
+      "name_ko": "님피아",
       "generation": 6,
       "sample_count": 1,
       "in_game_embedded": true,

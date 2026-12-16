@@ -2368,6 +2368,18 @@
       "attribution": "\"Quaxly in Takahashi, Okayama 33 (Bitchu Matsuyama Castle)\" by Kasadera is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
       "expected_pokemon_id": 912,
       "object_kind": "figure_or_toy"
+    },
+    {
+      "source_title": "Sylveon in Yokote, Akita 7 (Yokote castle remains)",
+      "source_creator": "Kasadera",
+      "source_creator_url": "https://www.flickr.com/photos/42160904@N08",
+      "source_landing_url": "https://www.flickr.com/photos/42160904@N08/16350554629",
+      "license_code": "by",
+      "license_version": "2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "attribution": "\"Sylveon in Yokote, Akita 7 (Yokote castle remains)\" by Kasadera is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+      "expected_pokemon_id": 700,
+      "object_kind": "figure_or_toy"
     }
   ]
 }

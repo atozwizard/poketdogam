@@ -59,10 +59,10 @@
   },
   "benchmark_path": "data/vision/universal_benchmark.json",
   "field_pilot": {
-    "species": 123,
-    "samples": 197,
+    "species": 124,
+    "samples": 198,
     "creators": 32,
-    "popular_core_field_covered": 112,
+    "popular_core_field_covered": 113,
     "pending_review_count": 0,
     "benchmark_path": "data/vision/field_benchmark.json",
     "fused_species_recall_at_3": 0.0632,
