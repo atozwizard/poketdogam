@@ -125,8 +125,21 @@ class CascadingLocalLlmClient(
 ) : LocalLlmClient {
     override fun isAvailable(): Boolean = primary.isAvailable() || fallback.isAvailable()
 
-    override fun narrate(detail: DexDetail): String? =
-        primary.narrate(detail) ?: fallback.narrate(detail)
+    /**
+     * primary가 null·예외를 내면 fallback(기본: [buildNarration] 템플릿)으로 이어간다.
+     */
+    override fun narrate(detail: DexDetail): String? {
+        val primaryText = runCatching { primary.narrate(detail) }
+            .getOrNull()
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+        if (primaryText != null) return primaryText
+        return runCatching { fallback.narrate(detail) }
+            .getOrNull()
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: buildNarration(detail)
+    }
 }
 
 /**

@@ -17,6 +17,7 @@ import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
@@ -44,9 +47,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -60,6 +66,7 @@ import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.launch
 
 private const val SCAN_TIMEOUT_MS = 15_000L
 private val TipBulletColor = Color(0xFF8A4B00)
@@ -111,9 +118,13 @@ private fun PoketdogamScreen() {
     var scanInFlight by remember { mutableStateOf(false) }
     var nameQuery by remember { mutableStateOf("") }
     var showRecoveryTips by remember { mutableStateOf(false) }
+    var chatAnswer by remember { mutableStateOf<String?>(null) }
     var status by remember {
         mutableStateOf("1–1025종은 이미 도감에 있습니다. 이름으로 찾거나 촬영해 등록하세요.")
     }
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+    val nameSearchFocusRequester = remember { FocusRequester() }
     val generationProgress = remember(collection) {
         CollectionCodec.generationProgress(collection)
     }
@@ -140,6 +151,15 @@ private fun PoketdogamScreen() {
             visualMatcher.close()
         }
     }
+
+    fun focusNameSearchFallback() {
+        showRecoveryTips = false
+        status = "한/영 이름을 입력한 뒤 «이름으로 찾기»를 눌러 후보를 고르고 확정하세요."
+        coroutineScope.launch {
+            listState.animateScrollToItem(1)
+            runCatching { nameSearchFocusRequester.requestFocus() }
+        }
+    }
     val cameraController = remember {
         LifecycleCameraController(context).apply {
             setEnabledUseCases(CameraController.IMAGE_CAPTURE)
@@ -162,6 +182,7 @@ private fun PoketdogamScreen() {
             return
         }
         detail = selected
+        chatAnswer = null
         showRecoveryTips = false
         val next = collectionStore.addConfirmed(selected)
         if (next == null) {
@@ -175,6 +196,7 @@ private fun PoketdogamScreen() {
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFF4F4F6))
@@ -192,25 +214,31 @@ private fun PoketdogamScreen() {
         }
         item {
             Text("이름으로 찾아 내 도감에 등록", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "촬영이 실패하거나 후보가 애매하면 한/영 이름 검색으로 같은 확정·저장 경로를 씁니다.",
+                color = Color(0xFF3A3A3C),
+            )
             OutlinedTextField(
                 value = nameQuery,
                 onValueChange = { nameQuery = it },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusRequester(nameSearchFocusRequester)
                     .testTag("name_search_input"),
-                label = { Text("포켓몬 이름") },
+                label = { Text("한/영 포켓몬 이름") },
                 singleLine = true,
             )
             Button(
                 onClick = {
                     val query = nameQuery.trim()
                     if (query.isEmpty()) {
-                        status = "검색할 이름을 입력하세요."
+                        status = "검색할 한/영 이름을 입력하세요."
                         showRecoveryTips = false
                         return@Button
                     }
                     candidates = repository.match(query, limit = 5)
                     detail = null
+                    chatAnswer = null
                     if (candidates.isEmpty()) {
                         status = "검색 결과가 없습니다. 철자를 바꿔 보세요. 1–1025종은 이미 도감에 있습니다."
                         showRecoveryTips = true
@@ -304,16 +332,20 @@ private fun PoketdogamScreen() {
                             candidates = result
                             detail = null
                             if (candidates.isEmpty()) {
-                                status = "후보를 찾지 못했어-로. 아래 팁을 보고 다시 시도해줘-로."
+                                status =
+                                    "후보를 찾지 못했어-로. «${RotomScanTips.searchFallbackCta}»를 눌러 한/영 이름으로 이어가줘-로."
                                 showRecoveryTips = true
                             } else {
-                                status = "Top-${candidates.size} 후보입니다. 정확한 폼을 선택해 확정하세요. (확인 필요)"
+                                status =
+                                    "Top-${candidates.size} 후보입니다. 정확한 폼을 선택해 확정하세요. " +
+                                        "애매하면 «${RotomScanTips.searchFallbackCta}»로 이어가세요."
                                 showRecoveryTips = true
                             }
                         },
                         onError = { message ->
                             scanInFlight = false
-                            status = message
+                            status =
+                                "$message «${RotomScanTips.searchFallbackCta}»로 이어갈 수 있어-로."
                             showRecoveryTips = true
                         },
                     )
@@ -334,11 +366,19 @@ private fun PoketdogamScreen() {
                 ) {
                     Column(
                         Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text("로토무 복구 팁", style = MaterialTheme.typography.titleSmall)
                         RotomScanTips.recoveryTips.forEach { tip ->
                             Text("· $tip", color = TipBulletColor)
+                        }
+                        Button(
+                            onClick = { focusNameSearchFallback() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("name_search_fallback_cta"),
+                        ) {
+                            Text(RotomScanTips.searchFallbackCta)
                         }
                     }
                 }
@@ -382,9 +422,22 @@ private fun PoketdogamScreen() {
                         }
                         Button(
                             onClick = { speak(selected) },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("speak_button"),
                         ) {
                             Text("울음소리·로토무 설명 듣기")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                voiceController.stop()
+                                status = "낭독을 멈췄습니다."
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("stop_speak_button"),
+                        ) {
+                            Text("낭독 멈추기")
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -396,7 +449,11 @@ private fun PoketdogamScreen() {
                                 onCheckedChange = { checked ->
                                     autoNarration = checked
                                     preferences.edit { putBoolean("auto_narration", checked) }
+                                    if (!checked) {
+                                        voiceController.stop()
+                                    }
                                 },
+                                modifier = Modifier.testTag("auto_narration_switch"),
                             )
                         }
                         Row(
@@ -415,10 +472,35 @@ private fun PoketdogamScreen() {
                             )
                         }
                         Text(
-                            "낭독 우선순위: 로컬 오디오 → " +
-                                if (localLlmEnabled) "로컬 LLM+TTS" else "템플릿+TTS",
+                            "낭독 우선순위: cry → 로컬 오디오 → " +
+                                if (localLlmEnabled) "로컬 LLM+TTS(실패 시 템플릿)" else "템플릿+TTS",
                             color = Color(0xFF3A3A3C),
                         )
+                        Text("짧은 질문 (로컬 도감만)", style = MaterialTheme.typography.titleSmall)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            RotomShortChat.suggestedQuestions(selected).forEach { question ->
+                                OutlinedButton(
+                                    onClick = {
+                                        chatAnswer = RotomShortChat.answer(selected, question)
+                                    },
+                                    modifier = Modifier.testTag("short_chat_suggestion"),
+                                ) {
+                                    Text(question)
+                                }
+                            }
+                        }
+                        chatAnswer?.let { answer ->
+                            Text(
+                                answer,
+                                color = Color(0xFF1C1C1E),
+                                modifier = Modifier.testTag("short_chat_answer"),
+                            )
+                        }
                     }
                 }
             }

@@ -33,6 +33,30 @@ class LocalLlmClientTest {
     }
 
     @Test
+    fun cascadeFallsBackToTemplateWhenPrimaryThrows() {
+        val detail = sampleDetail()
+        val primary = object : LocalLlmClient {
+            override fun isAvailable(): Boolean = true
+            override fun narrate(detail: DexDetail): String? {
+                throw IllegalStateException("llm down")
+            }
+        }
+        val client = CascadingLocalLlmClient(primary, TemplateLocalLlmClient())
+        assertEquals(buildNarration(detail), client.narrate(detail))
+    }
+
+    @Test
+    fun cascadeFallsBackWhenPrimaryReturnsBlank() {
+        val detail = sampleDetail()
+        val primary = object : LocalLlmClient {
+            override fun isAvailable(): Boolean = true
+            override fun narrate(detail: DexDetail): String? = "   "
+        }
+        val client = CascadingLocalLlmClient(primary, TemplateLocalLlmClient())
+        assertEquals(buildNarration(detail), client.narrate(detail))
+    }
+
+    @Test
     fun pokeApiCryUrlMatchesWebConvention() {
         assertEquals(
             "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/25.ogg",

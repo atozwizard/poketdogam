@@ -82,7 +82,9 @@ class CollectionStoreTest {
         assertTrue(joined.contains("조명"))
         assertTrue(joined.contains("70%"))
         assertTrue(joined.contains("카드명"))
-        assertTrue(joined.contains("배경") || joined.contains("이름 검색"))
+        assertTrue(joined.contains("배경") || joined.contains("이름"))
+        assertTrue(RotomScanTips.searchFallbackCta.contains("이름"))
+        assertTrue(joined.contains(RotomScanTips.searchFallbackCta))
     }
 
     private fun entry(formId: String, pokemonId: Int, generation: Int) = CollectionEntry(
