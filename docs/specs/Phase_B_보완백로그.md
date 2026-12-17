@@ -16,7 +16,7 @@ Phase B는 **도감답게 보이게**, **실물 렌즈를 키우고**, **Note9�
 | --- | --- | --- | --- |
 | B-UX1 | 실물 사진 없으면 로토무가 예/아니오 | «도감엔 있으나 실물 데이터 없음» | `done` (`580fd6d`) |
 | B-UX2 | 정보 보여줄 때 이미지가 필요 | 도감 열람 시 원격 official-artwork URL (파일 미동봉) | `done` |
-| B-UX3 | CLI만으로는 세계관 붕괴 | 앱 팝업·추천·카피 우선, CLI는 승격만 | `partial` |
+| B-UX3 | CLI만으로는 세계관 붕괴 | 앱 팝업·추천·카피 우선, CLI는 승격만 | `done` (기지 전송 카드) |
 | B-VIS1 | Android가 Gen1 인덱스만 로드 | Gen1–9 `gen*_visual_index.json` 병합 | `done` |
 | B-VIS2 | 실물 필드 Top-3 ~36% | 인형·카드 렌즈 약함 → 로컬 임베딩·갭 촬영으로 보강 | `in_progress` |
 | B-VIS3 | 실물 사진 901종 공백 | popular-core 37종부터 가족 촬영 (`field_gap_targets.json`) | `ops` (사진 필요) |
@@ -42,7 +42,7 @@ Phase B는 **도감답게 보이게**, **실물 렌즈를 키우고**, **Note9�
 ## 4. 추가 점검에서 더 볼 것
 
 - 웹·Android 로토무 카피(`-로`) 통일 잔여
-- 기기 inbox → PC `family_field_loop` 승격 안내를 세계관 톤으로
+- 기기 inbox → PC 승격: Android «실물 데이터를 트레이너 기지로 보내기» 카드·zip 공유 (`done`)
 - Note9 실기기: Gen2+ 스캔 1회 이상 스모크(수동)
 - 필드 Top-3 ~36% → 가족 촬영으로 popular-core 37갭 축소
 

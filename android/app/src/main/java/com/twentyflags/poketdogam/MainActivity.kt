@@ -145,6 +145,13 @@ private fun PoketdogamScreen() {
         CollectionCodec.uniqueSpeciesCount(collection)
     }
     val gapShootTargets = remember { FieldGapTargets.loadFromAssets(context, limit = 10) }
+    var fieldExportEpoch by remember { mutableStateOf(0) }
+    val fieldPending = remember(fieldExportEpoch) {
+        FieldContributionExport.pendingCounts(
+            inboxDir = fieldPhotoRegistry.inboxDir(),
+            embeddingRecordCount = localFieldEmbeddingStore.loadAll().size,
+        )
+    }
     val voiceController = remember(textToSpeech, audioPlayer, llmClient) {
         RotomVoiceController(
             audioPlayer = audioPlayer,
@@ -226,6 +233,7 @@ private fun PoketdogamScreen() {
                 )
                 visualMatcher.reloadLocalReferences()
             }
+            fieldExportEpoch += 1
             FieldPhotoCopy.ACCEPTED
         } else {
             "실물 사진 저장에 실패했어-로. 저장 공간을 확인해 줘-로."
@@ -614,6 +622,53 @@ private fun PoketdogamScreen() {
                                 color = Color(0xFF1C1C1E),
                                 modifier = Modifier.testTag("short_chat_answer"),
                             )
+                        }
+                    }
+                }
+            }
+        }
+        if (fieldPending.hasPending) {
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("field_export_card"),
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            FieldContributionExportCopy.CARD_TITLE,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            FieldContributionExportCopy.badge(
+                                photoCount = fieldPending.photoCount,
+                                embeddingCount = fieldPending.embeddingCount,
+                            ),
+                            color = TipBulletColor,
+                            modifier = Modifier.testTag("field_export_badge"),
+                        )
+                        Text(FieldContributionExportCopy.BODY, color = Color(0xFF3A3A3C))
+                        Button(
+                            onClick = {
+                                val ok = FieldContributionExport.shareToTrainerBase(
+                                    context = context,
+                                    inboxDir = fieldPhotoRegistry.inboxDir(),
+                                    embeddingsFile = localFieldEmbeddingStore.storeFile(),
+                                )
+                                status = when {
+                                    ok -> FieldContributionExportCopy.SUCCESS
+                                    fieldPending.photoCount <= 0 -> FieldContributionExportCopy.EMPTY
+                                    else -> FieldContributionExportCopy.FAIL
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("field_export_button"),
+                        ) {
+                            Text(FieldContributionExportCopy.BUTTON)
                         }
                     }
                 }

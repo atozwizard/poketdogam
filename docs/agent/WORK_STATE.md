@@ -1,6 +1,6 @@
 # WORK_STATE
 
-갱신: 2026-12-17 13:40:00 UTC+09:00
+갱신: 2026-12-17 14:20:00 UTC+09:00
 
 ## 사용자 운영 지시
 - 멀티에이전트 자율 진행. **특이·크리티컬만** 보고.
@@ -25,6 +25,7 @@
 - [x] B3 popular-core 갭 `field_gap_targets.json` + «오늘 실물 등록 추천» + 카드명/실물 팁
 - [x] B4 Gen1–9 visual index 동기화·병합 (`syncVerifiedDex` + `VisualMatcher`, gen1 필수·나머지 선택, 합계 약 7.8MB)
 - [x] «네» 실물 등록 → `LocalFieldEmbeddingStore` 온디바이스 렌즈 보강
+- [x] inbox → 트레이너 기지 zip/공유 카드 (`FieldContributionExport`, CLI 미노출)
 - [ ] 필드 Top-3 ~36% 개선(가족 촬영 ops)
 - [ ] STT 실시간 대화 (deferred)
 
@@ -37,10 +38,11 @@
 - 스캔 확정 후, dex에는 있으나 공개·로컬 실물 사진이 없으면 로토무가 «등록하시겠습니까?» (네/아니오)
 - Android: `FieldPhotoRegistry` → `filesDir/field_contributions/inbox/`
 - «네» 시 inbox 저장 + `LocalFieldEmbeddingStore` (`local_embeddings.json`)에 온디바이스 임베딩 추가 → `VisualMatcher`가 번들 인덱스 ∪ 로컬로 매칭
+- Android: inbox에 사진이 있으면 «실물 데이터를 트레이너 기지로 보내기» 카드(대기 장수·렌즈 메모 뱃지) → zip 공유(실패 시 JPEG 다중 공유)
 - 웹: `{pokemon_id}_field.jpg` 다운로드 → PC inbox → `family_field_loop.py`
 - 커버리지 자산: `field_covered_species.json` (124종)
 
 ## 다음 자율 작업
-1. Note9에서 미커버 종(갭 추천) 촬영 → 예 → 기기 inbox 확인. PC 승격은 `family_field_loop.py`
+1. Note9에서 미커버 종(갭 추천) 촬영 → 예 → «트레이너 기지로 보내기» → PC에서 `family_field_loop.py`
 2. Note9 Gen2+ 스캔 스모크(수동)
 3. 노트9 GGUF는 차단 시만 보고
