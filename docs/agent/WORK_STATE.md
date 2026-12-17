@@ -31,6 +31,7 @@
 ## 앱 실물 사진 UX
 - 스캔 확정 후, dex에는 있으나 공개·로컬 실물 사진이 없으면 로토무가 «등록하시겠습니까?» (네/아니오)
 - Android: `FieldPhotoRegistry` → `filesDir/field_contributions/inbox/`
+- «네» 시 inbox 저장 + `LocalFieldEmbeddingStore` (`local_embeddings.json`)에 온디바이스 임베딩 추가 → `VisualMatcher`가 번들 인덱스 ∪ 로컬로 매칭
 - 웹: `{pokemon_id}_field.jpg` 다운로드 → PC inbox → `family_field_loop.py`
 - 커버리지 자산: `field_covered_species.json` (124종)
 

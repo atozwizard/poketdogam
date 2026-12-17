@@ -28,6 +28,7 @@ class FieldPhotoRegistryTest {
         assertTrue(FieldPhotoCopy.PROMPT.contains("실물 사진이 등록되지 않은"))
         assertEquals("네", FieldPhotoCopy.YES)
         assertEquals("아니오", FieldPhotoCopy.NO)
+        assertTrue(FieldPhotoCopy.ACCEPTED.contains("도감 렌즈"))
     }
 }
 

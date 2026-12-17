@@ -16,9 +16,25 @@ object FieldPhotoCopy {
         "도감에 등록되어 있지만 실물 사진이 등록되지 않은 개체입니다. 등록하시겠습니까?"
     const val YES: String = "네"
     const val NO: String = "아니오"
-    const val ACCEPTED: String = "실물 사진을 인식용으로 등록했어-로. 고마워-로!"
+    const val ACCEPTED: String =
+        "실물 데이터를 도감 렌즈에 넣었어-로. 고마워-로!"
     const val DECLINED: String = "이번엔 실물 사진을 건너뛸게-로."
     const val MISSING_CAPTURE: String = "등록할 촬영본이 없어-로. 다시 촬영한 뒤 확정해 줘-로."
+}
+
+/**
+ * 앱 컬렉션 확정 직후 로토무 발견 카피.
+ * Yes/No 실물 사진 대화창 문구([FieldPhotoCopy])와 섞지 않는다.
+ */
+object RotomDiscoveryCopy {
+    fun recorded(nameKo: String, formName: String, discoveredCount: Int): String {
+        val form = if (formName == "base") "" else " · $formName"
+        return if (discoveredCount <= 1) {
+            "${nameKo}${form}을(를) 도감에 기록했어-로!"
+        } else {
+            "${nameKo}${form}을(를) 다시 찾았어-로! (${discoveredCount}회)"
+        }
+    }
 }
 
 /**

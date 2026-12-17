@@ -88,8 +88,11 @@ private fun PoketdogamScreen() {
     val context = LocalContext.current
     val activity = context as ComponentActivity
     val repository = remember { DexRepository(context) }
-    val visualMatcher = remember { VisualMatcher(context, repository) }
     val preferences = remember { context.getSharedPreferences(CollectionStore.PREFS_NAME, 0) }
+    val localFieldEmbeddingStore = remember { LocalFieldEmbeddingStore(context) }
+    val visualMatcher = remember {
+        VisualMatcher(context, repository, localFieldEmbeddingStore)
+    }
     val collectionStore = remember { CollectionStore(preferences) }
     val fieldPhotoRegistry = remember { FieldPhotoRegistry(context, preferences) }
     var collection by remember { mutableStateOf(collectionStore.load()) }
@@ -206,6 +209,16 @@ private fun PoketdogamScreen() {
         val saved = fieldPhotoRegistry.registerFromCapture(selected.pokemonId, capture)
         clearPendingCapture()
         status = if (saved != null) {
+            // inbox 저장 후 온디바이스 임베딩을 렌즈에 넣어 다음 스캔 매칭을 보강한다.
+            val embedding = visualMatcher.embedFile(saved)
+            if (embedding != null) {
+                localFieldEmbeddingStore.append(
+                    formId = selected.formId,
+                    pokemonId = selected.pokemonId,
+                    embedding = embedding,
+                )
+                visualMatcher.reloadLocalReferences()
+            }
             FieldPhotoCopy.ACCEPTED
         } else {
             "실물 사진 저장에 실패했어-로. 저장 공간을 확인해 줘-로."

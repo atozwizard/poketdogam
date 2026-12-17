@@ -27,12 +27,18 @@ private data class VisualReference(
 class VisualMatcher(
     private val context: Context,
     private val repository: DexRepository,
+    private val localEmbeddingStore: LocalFieldEmbeddingStore = LocalFieldEmbeddingStore(context),
 ) : AutoCloseable {
     private val assetIntegrity = AssetIntegrity(context)
-    private val references: List<VisualReference> by lazy { loadReferences() }
+    private val bundledReferences: List<VisualReference> by lazy { loadBundledReferences() }
+    @Volatile private var localReferences: List<VisualReference> = emptyList()
     private var embedderInstance: ImageEmbedder? = null
     private val lifecycleLock = ReentrantLock()
     @Volatile private var closeRequested = false
+
+    init {
+        reloadLocalReferences()
+    }
 
     private fun getEmbedder(): ImageEmbedder {
         embedderInstance?.let { return it }
@@ -48,12 +54,60 @@ class VisualMatcher(
         return ImageEmbedder.createFromOptions(context, options).also { embedderInstance = it }
     }
 
+    /**
+     * 디스크에 쌓인 실물 등록 임베딩을 다시 읽어 매칭 후보에 합친다.
+     */
+    fun reloadLocalReferences() {
+        localReferences = localEmbeddingStore.loadAll().map { record ->
+            VisualReference(formId = record.formId, embedding = record.embedding)
+        }
+    }
+
+    /**
+     * match와 같은 전처리·임베더로 파일 하나에서 벡터를 뽑는다.
+     * 실물 등록(«네») 직후 로컬 렌즈 보강용.
+     */
+    fun embedFile(imageFile: File): FloatArray? = lifecycleLock.withLock {
+        if (closeRequested) return@withLock null
+        try {
+            embedFileLocked(imageFile)
+        } finally {
+            if (closeRequested) closeEmbedderLocked()
+        }
+    }
+
     fun match(imageFile: File, limit: Int = 5): List<DexCandidate> = lifecycleLock.withLock {
         if (closeRequested) return@withLock emptyList()
         try {
             matchLocked(imageFile, limit)
         } finally {
             if (closeRequested) closeEmbedderLocked()
+        }
+    }
+
+    private fun embedFileLocked(imageFile: File): FloatArray? {
+        if (!imageFile.isFile || imageFile.length() <= 0L) return null
+        val decoded = BitmapFactory.decodeFile(imageFile.path) ?: return null
+        val oriented = orientBitmap(decoded, imageFile)
+        val bitmap = downscaleForEmbedding(oriented).also {
+            if (it !== oriented) oriented.recycle()
+        }
+        return try {
+            val mpImage = BitmapImageBuilder(bitmap).build()
+            try {
+                val raw = getEmbedder().embed(mpImage)
+                    .embeddingResult()
+                    .embeddings()
+                    .firstOrNull()
+                    ?.floatEmbedding()
+                    ?: return null
+                val norm = l2Norm(raw)
+                if (norm == 0.0) null else FloatArray(raw.size) { raw[it] / norm.toFloat() }
+            } finally {
+                mpImage.close()
+            }
+        } finally {
+            bitmap.recycle()
         }
     }
 
@@ -87,8 +141,9 @@ class VisualMatcher(
         }
         if (normalizedQueries.isEmpty()) return emptyList()
 
+        // 번들 인덱스 ∪ 기기 실물 임베딩. 같은 form이면 더 높은 점수가 이긴다.
         val bestByForm = mutableMapOf<String, Double>()
-        references.forEach { reference ->
+        allReferences().forEach { reference ->
             val compatible = normalizedQueries.filter {
                 reference.embedding.size == it.size
             }
@@ -112,6 +167,8 @@ class VisualMatcher(
             .mapNotNull { (formId, score) -> repository.candidate(formId, score) }
     }
 
+    private fun allReferences(): List<VisualReference> = bundledReferences + localReferences
+
     override fun close() {
         closeRequested = true
         if (lifecycleLock.tryLock()) {
@@ -128,29 +185,52 @@ class VisualMatcher(
         embedderInstance = null
     }
 
-    private fun loadReferences(): List<VisualReference> {
-        val payload = JSONObject(
-            String(
-                assetIntegrity.readVerified("gen1_visual_index.json"),
-                StandardCharsets.UTF_8,
-            )
-        )
-        require(payload.getString("scope") == "generation_1_all_forms")
-        val items = payload.getJSONArray("items")
-        return buildList {
+    /**
+     * gen1은 체크섬 검증 필수. gen2–9는 assets에 있으면 병합하고, 없으면 건너뛴다.
+     * 동일 form_id가 여러 파일에 있으면 나중에 읽은 쪽이 덮어쓴다.
+     */
+    private fun loadBundledReferences(): List<VisualReference> {
+        val byForm = linkedMapOf<String, VisualReference>()
+        var loadedGenerations = 0
+        for (generation in 1..9) {
+            val assetName = "gen${generation}_visual_index.json"
+            val bytes = if (generation == 1) {
+                assetIntegrity.readVerified(assetName)
+            } else {
+                readOptionalAsset(assetName) ?: continue
+            }
+            val payload = JSONObject(String(bytes, StandardCharsets.UTF_8))
+            val scope = payload.optString("scope")
+            require(scope.startsWith("generation_") && scope.endsWith("_all_forms")) {
+                "Unexpected visual index scope for $assetName: $scope"
+            }
+            val items = payload.getJSONArray("items")
+            var count = 0
             for (index in 0 until items.length()) {
                 val item = items.getJSONObject(index)
-                val bytes = Base64.decode(item.getString("embedding_base64"), Base64.DEFAULT)
-                val floats = ByteBuffer.wrap(bytes)
+                val embeddingBytes = Base64.decode(item.getString("embedding_base64"), Base64.DEFAULT)
+                val floats = ByteBuffer.wrap(embeddingBytes)
                     .order(ByteOrder.LITTLE_ENDIAN)
                     .asFloatBuffer()
                 val embedding = FloatArray(floats.remaining())
                 floats.get(embedding)
-                add(VisualReference(item.getString("form_id"), embedding))
+                byForm[item.getString("form_id")] =
+                    VisualReference(item.getString("form_id"), embedding)
+                count += 1
             }
-        }.also {
-            require(it.size == payload.getInt("reference_count"))
+            require(count == payload.getInt("reference_count")) {
+                "reference_count mismatch in $assetName"
+            }
+            loadedGenerations += 1
         }
+        require(loadedGenerations >= 1) { "gen1_visual_index.json is required" }
+        return byForm.values.toList()
+    }
+
+    private fun readOptionalAsset(name: String): ByteArray? {
+        return runCatching {
+            context.assets.open(name).use { it.readBytes() }
+        }.getOrNull()
     }
 
     private fun l2Norm(values: FloatArray): Double =
