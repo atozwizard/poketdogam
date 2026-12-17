@@ -82,9 +82,25 @@ class CollectionStoreTest {
         assertTrue(joined.contains("조명"))
         assertTrue(joined.contains("70%"))
         assertTrue(joined.contains("카드명"))
+        assertTrue(joined.contains("실물 사진") || joined.contains("OCR"))
         assertTrue(joined.contains("배경") || joined.contains("이름"))
         assertTrue(RotomScanTips.searchFallbackCta.contains("이름"))
         assertTrue(joined.contains(RotomScanTips.searchFallbackCta))
+        assertTrue(RotomScanTips.isLowConfidence(emptyList()))
+        assertTrue(
+            RotomScanTips.isLowConfidence(
+                listOf(
+                    DexCandidate(
+                        formId = "25:base",
+                        pokemonId = 25,
+                        nameKo = "피카츄",
+                        formName = "base",
+                        types = listOf("electric"),
+                        confidence = 0.2,
+                    ),
+                ),
+            ),
+        )
     }
 
     private fun entry(formId: String, pokemonId: Int, generation: Int) = CollectionEntry(

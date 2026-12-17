@@ -232,17 +232,26 @@ class CollectionStore(
 
 /**
  * low_confidence / error 경로에 노출하는 로토무 복구 팁.
- * 조명·70% 점유·카드명 밴드·배경 단순화를 포함한다 (public_love L5).
+ * 조명·70% 점유·카드명 OCR·실물 사진 등록 제안을 포함한다 (public_love L5).
  * 이름 검색 CTA 문구는 [searchFallbackCta]로 UI 버튼에 붙인다.
  */
 object RotomScanTips {
     /** 실패·저신뢰 시 한 번 탭으로 이름 검색으로 이어가는 버튼 문구. */
     const val searchFallbackCta: String = "한/영 이름으로 찾아 등록"
 
+    /** 후보 비교 점수가 이 값 미만이면 저신뢰로 본다 (확률 아님). */
+    const val LOW_VISUAL_CONFIDENCE: Double = 0.35
+
     val recoveryTips: List<String> = listOf(
         "조명을 한 단계 밝게 하고, 그림자가 카드명을 가리지 않게 해줘-로.",
         "대상을 화면의 70% 이상 채우고 잠깐 멈춘 뒤 다시 찍어줘-로.",
-        "카드는 위쪽 카드명 영역에 한글·영문 이름을 맞춰줘-로.",
+        "카드는 위쪽 카드명 영역에 한글·영문 이름을 맞춰 찍어 줘-로. 이름 OCR이 제일 든든해-로.",
+        "인형·피규어·카드 실물을 찍었다면 확정 후 «실물 사진 등록»에 «네»를 눌러 줘-로.",
         "배경이 복잡하면 아래 «${searchFallbackCta}»를 한 번만 눌러줘-로.",
     )
+
+    fun isLowConfidence(candidates: List<DexCandidate>): Boolean {
+        if (candidates.isEmpty()) return true
+        return candidates.maxOf { it.confidence } < LOW_VISUAL_CONFIDENCE
+    }
 }

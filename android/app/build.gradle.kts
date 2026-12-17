@@ -45,18 +45,26 @@ android {
     sourceSets["main"].assets.directories.add(generatedDexAssets.get().asFile.path)
 }
 
+/**
+ * 검증된 Dex·MobileNet·세대별 visual index를 assets로 동기화한다.
+ * gen1은 필수. gen2–9는 파일이 있으면 복사하고, 없으면 건너뛴다.
+ * 참고: gen1–9 JSON 합계는 약 7.8MB(저장소 기준, 2026-12-17 확인).
+ */
 val syncVerifiedDex = tasks.register<Copy>("syncVerifiedDex") {
+    val visionDir = rootProject.projectDir.resolve("../data/vision")
     from(rootProject.projectDir.resolve("../data/dex.sqlite"))
     from(rootProject.projectDir.resolve("../data/dex.meta.json"))
-    from(rootProject.projectDir.resolve("../data/vision/mobilenet_v3_small.tflite"))
-    from(rootProject.projectDir.resolve("../data/vision/gen1_visual_index.json"))
+    from(visionDir.resolve("mobilenet_v3_small.tflite"))
+    from(visionDir) {
+        include("gen*_visual_index.json")
+    }
     into(generatedDexAssets)
     doFirst {
         val requiredAssets = listOf(
             rootProject.projectDir.resolve("../data/dex.sqlite"),
             rootProject.projectDir.resolve("../data/dex.meta.json"),
-            rootProject.projectDir.resolve("../data/vision/mobilenet_v3_small.tflite"),
-            rootProject.projectDir.resolve("../data/vision/gen1_visual_index.json"),
+            visionDir.resolve("mobilenet_v3_small.tflite"),
+            visionDir.resolve("gen1_visual_index.json"),
         )
         require(requiredAssets.all { it.exists() }) {
             "Run the validated Dex collector and Generation 1 visual index builder before Android."

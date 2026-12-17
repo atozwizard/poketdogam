@@ -1,6 +1,6 @@
 # WORK_STATE
 
-갱신: 2026-12-16 23:50:00 UTC+09:00
+갱신: 2026-12-17 13:40:00 UTC+09:00
 
 ## 사용자 운영 지시
 - 멀티에이전트 자율 진행. **특이·크리티컬만** 보고.
@@ -13,20 +13,25 @@
 - 가이드: `docs/logs/2026-12-16.md`
 - 관례: `data/raw/field_contributions/inbox/{pokemon_id}_*.jpg` → batch_ingest → approve → promote
 - Git `docs/rotomu-refs` 동기화. 로컬 dex.sqlite 풀은 커밋 금지.
-- **기능 매핑:** `docs/specs/로토무도감_기능매핑.md` (공식 로토무도감·폰 → 팬앱, 등록 경로 2종, Phase A, OOS)
+- **기능 매핑:** `docs/specs/로토무도감_기능매핑.md`
+- **Phase B 백로그:** `docs/specs/Phase_B_보완백로그.md`
 
 ## Phase A 체크리스트 (`로토무도감_기능매핑.md` §6)
-- [x] A1 스캔→Top-3→확정 (기존 Android 흐름)
-- [x] A2 Android 앱 컬렉션 등록 (`CollectionStore` SharedPreferences JSON, 재실행 유지, dex 1–1025만)
-- [x] A3 자동 낭독 안정화 (cry→로컬 낭독/TTS, LLM 실패 시 `buildNarration`, 재생 generation으로 중첩 방지, 자동 낭독 토글)
-- [x] A4 이름 검색 폴백 보강 (실패·저신뢰 시 «한/영 이름으로 찾아 등록» 한 탭 → 동일 확정·저장)
-- [x] A5 세대별 수집률·개별 삭제 (Android UI)
-- [x] A6 가족 필드 기여 루프 (CLI: `scripts/family_field_loop.py`, inbox→ingest→approve→promote)
-- [x] A7 실패 팁 ≥3 + 짧은 챗 (진화·약점·타입 제안 질문, 로컬 Dex 템플릿만)
+- [x] A1–A7 (스캔·컬렉션·낭독·검색 폴백·수집률·필드 CLI·팁·단답)
+
+## Phase B 체크리스트
+- [x] B1 도감 열람 원격 official-artwork (실패 시 로토무 문구, APK 미동봉)
+- [x] B2 공유 카드 PNG(종 수·세대 뱃지, 공식 아트 0) + `RotomDiscoveryCopy`
+- [x] B3 popular-core 갭 `field_gap_targets.json` + «오늘 실물 등록 추천» + 카드명/실물 팁
+- [x] B4 Gen1–9 visual index 동기화·병합 (`syncVerifiedDex` + `VisualMatcher`, gen1 필수·나머지 선택, 합계 약 7.8MB)
+- [x] «네» 실물 등록 → `LocalFieldEmbeddingStore` 온디바이스 렌즈 보강
+- [ ] 필드 Top-3 ~36% 개선(가족 촬영 ops)
+- [ ] STT 실시간 대화 (deferred)
 
 ## UI 메모
 - 웹/안드로이드: «이름으로 찾아 내 도감에 등록»을 기본 경로로 노출 (종은 dex에 이미 있음).
 - 현장 기여 힌트: `data/raw/field_contributions/inbox/` · `docs/logs/2026-12-16.md`
+- Android 갭 추천: `assets/field_gap_targets.json` (37종 중 Top 10 노출)
 
 ## 앱 실물 사진 UX
 - 스캔 확정 후, dex에는 있으나 공개·로컬 실물 사진이 없으면 로토무가 «등록하시겠습니까?» (네/아니오)
@@ -36,5 +41,6 @@
 - 커버리지 자산: `field_covered_species.json` (124종)
 
 ## 다음 자율 작업
-1. Note9에서 미커버 종 촬영 → 예 → 기기 inbox 확인. PC 승격은 `family_field_loop.py`
-2. 노트9 GGUF는 차단 시만 보고
+1. Note9에서 미커버 종(갭 추천) 촬영 → 예 → 기기 inbox 확인. PC 승격은 `family_field_loop.py`
+2. Note9 Gen2+ 스캔 스모크(수동)
+3. 노트9 GGUF는 차단 시만 보고

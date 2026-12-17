@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "description": "popular-core gaps without field photos (status!=field_covered AND covered_core)",
+  "source": "data/vision/field_coverage_gap.csv",
+  "count": 37,
+  "targets": [
+    {
+      "pokemon_id": 131,
+      "name_ko": "라프라스",
+      "name_en": "Lapras",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 160,
+      "name_ko": "장크로다일",
+      "name_en": "Feraligatr",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 174,
+      "name_ko": "푸푸린",
+      "name_en": "Igglybuff",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 183,
+      "name_ko": "마릴",
+      "name_en": "Marill",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 202,
+      "name_ko": "마자용",
+      "name_en": "Wobbuffet",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 225,
+      "name_ko": "딜리버드",
+      "name_en": "Delibird",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 244,
+      "name_ko": "앤테이",
+      "name_en": "Entei",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 247,
+      "name_ko": "데기라스",
+      "name_en": "Pupitar",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 253,
+      "name_ko": "나무돌이",
+      "name_en": "Grovyle",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 280,
+      "name_ko": "랄토스",
+      "name_en": "Ralts",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 281,
+      "name_ko": "킬리아",
+      "name_en": "Kirlia",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 379,
+      "name_ko": "레지스틸",
+      "name_en": "Registeel",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 386,
+      "name_ko": "테오키스",
+      "name_en": "Deoxys",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 394,
+      "name_ko": "팽태자",
+      "name_en": "Prinplup",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 448,
+      "name_ko": "루카리오",
+      "name_en": "Lucario",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 500,
+      "name_ko": "염무왕",
+      "name_en": "Emboar",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 503,
+      "name_ko": "대검귀",
+      "name_en": "Samurott",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 651,
+      "name_ko": "도치보구",
+      "name_en": "Quilladin",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 652,
+      "name_ko": "브리가론",
+      "name_en": "Chesnaught",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 723,
+      "name_ko": "빼미스로우",
+      "name_en": "Dartrix",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 724,
+      "name_ko": "모크나이퍼",
+      "name_en": "Decidueye",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 726,
+      "name_ko": "냐오히트",
+      "name_en": "Torracat",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 810,
+      "name_ko": "흥나숭",
+      "name_en": "Grookey",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 811,
+      "name_ko": "채키몽",
+      "name_en": "Thwackey",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 812,
+      "name_ko": "고릴타",
+      "name_en": "Rillaboom",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 817,
+      "name_ko": "누겔레온",
+      "name_en": "Drizzile",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 818,
+      "name_ko": "인텔리레온",
+      "name_en": "Inteleon",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 890,
+      "name_ko": "무한다이노",
+      "name_en": "Eternatus",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 906,
+      "name_ko": "나오하",
+      "name_en": "Sprigatito",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 907,
+      "name_ko": "나로테",
+      "name_en": "Floragato",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 908,
+      "name_ko": "마스카나",
+      "name_en": "Meowscarada",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 909,
+      "name_ko": "뜨아거",
+      "name_en": "Fuecoco",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 910,
+      "name_ko": "악뜨거",
+      "name_en": "Crocalor",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 911,
+      "name_ko": "라우드본",
+      "name_en": "Skeledirge",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 913,
+      "name_ko": "아꾸왁",
+      "name_en": "Quaxwell",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 914,
+      "name_ko": "웨이니발",
+      "name_en": "Quaquaval",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 1008,
+      "name_ko": "미라이돈",
+      "name_en": "Miraidon",
+      "priority": "core"
+    }
+  ]
+}

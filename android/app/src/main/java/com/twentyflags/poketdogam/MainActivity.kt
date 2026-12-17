@@ -15,6 +15,7 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -45,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +57,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -67,7 +71,9 @@ import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val SCAN_TIMEOUT_MS = 15_000L
 private val TipBulletColor = Color(0xFF8A4B00)
@@ -138,6 +144,7 @@ private fun PoketdogamScreen() {
     val uniqueSpeciesCount = remember(collection) {
         CollectionCodec.uniqueSpeciesCount(collection)
     }
+    val gapShootTargets = remember { FieldGapTargets.loadFromAssets(context, limit = 10) }
     val voiceController = remember(textToSpeech, audioPlayer, llmClient) {
         RotomVoiceController(
             audioPlayer = audioPlayer,
@@ -242,11 +249,16 @@ private fun PoketdogamScreen() {
         }
         collection = next
         val saved = next.first()
-        status = "${selected.nameKo} · ${selected.formName} 확정 · 내 도감 등록 (${saved.discoveredCount}회)"
+        status = RotomDiscoveryCopy.recorded(
+            nameKo = selected.nameKo,
+            formName = selected.formName,
+            discoveredCount = saved.discoveredCount,
+        )
         if (autoNarration) speak(selected)
         val capture = pendingCaptureFile
         if (capture != null && capture.isFile && fieldPhotoRegistry.needsOffer(selected.pokemonId)) {
             fieldPhotoOffer = selected
+            // 실물 사진 Yes/No 대화는 지정 문구를 유지한다.
             status = FieldPhotoCopy.PROMPT
         } else if (capture != null && !fieldPhotoRegistry.needsOffer(selected.pokemonId)) {
             clearPendingCapture()
@@ -421,15 +433,18 @@ private fun PoketdogamScreen() {
                             pendingCaptureFile = captureFile
                             candidates = result
                             detail = null
-                            if (candidates.isEmpty()) {
-                                status =
-                                    "후보를 찾지 못했어-로. «${RotomScanTips.searchFallbackCta}»를 눌러 한/영 이름으로 이어가줘-로."
+                            if (candidates.isEmpty() || RotomScanTips.isLowConfidence(candidates)) {
+                                status = if (candidates.isEmpty()) {
+                                    "후보를 찾지 못했어-로. 카드명이 보이면 다시 찍거나 «${RotomScanTips.searchFallbackCta}»로 이어가줘-로."
+                                } else {
+                                    "후보가 애매해-로. 카드명 OCR을 맞추거나 «${RotomScanTips.searchFallbackCta}»로 이어가줘-로."
+                                }
                                 showRecoveryTips = true
                             } else {
                                 status =
                                     "Top-${candidates.size} 후보입니다. 정확한 폼을 선택해 확정하세요. " +
                                         "애매하면 «${RotomScanTips.searchFallbackCta}»로 이어가세요."
-                                showRecoveryTips = true
+                                showRecoveryTips = false
                             }
                         },
                         onError = { message ->
@@ -495,8 +510,16 @@ private fun PoketdogamScreen() {
         }
         detail?.let { selected ->
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("dex_detail_card"),
+                ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DexDetailArtwork(
+                            pokemonId = selected.pokemonId,
+                            nameKo = selected.nameKo,
+                        )
                         Text(selected.nameKo, style = MaterialTheme.typography.headlineSmall)
                         Text("${selected.nameEn} · ${selected.generation}세대 · ${selected.formName}")
                         Text(selected.types.joinToString(" / "))
@@ -596,6 +619,30 @@ private fun PoketdogamScreen() {
                 }
             }
         }
+        if (gapShootTargets.isNotEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("field_gap_targets"),
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(FieldGapTargets.SECTION_TITLE, style = MaterialTheme.typography.titleMedium)
+                        Text(FieldGapTargets.ROTOM_LINE, color = TipBulletColor)
+                        gapShootTargets.forEach { target ->
+                            Text(
+                                "No.${target.pokemonId.toString().padStart(4, '0')} " +
+                                    "${target.nameKo} (${target.nameEn})",
+                                color = Color(0xFF1C1C1E),
+                            )
+                        }
+                    }
+                }
+            }
+        }
         item {
             Text("세대별 수집률", style = MaterialTheme.typography.titleMedium)
             Text(
@@ -603,6 +650,24 @@ private fun PoketdogamScreen() {
                 color = Color(0xFF3A3A3C),
                 modifier = Modifier.testTag("collection_species_count"),
             )
+            OutlinedButton(
+                onClick = {
+                    val ownedByGen = generationProgress.associate { it.generation to it.owned }
+                    val ok = ShareCardRenderer.share(context, uniqueSpeciesCount, ownedByGen)
+                    status = if (ok) {
+                        "공유 카드를 만들었어-로. 공식 일러스트는 넣지 않았어-로."
+                    } else if (uniqueSpeciesCount <= 0) {
+                        "공유할 수집 종이 없어-로. 먼저 후보를 확정해 줘-로."
+                    } else {
+                        "공유 카드를 만들지 못했어-로. 저장 공간을 확인해 줘-로."
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("share_card_button"),
+            ) {
+                Text("공유 카드 PNG (일러스트 없음)")
+            }
         }
         items(generationProgress) { progress ->
             Column(
@@ -805,5 +870,60 @@ private fun captureAndRecognize(
     } catch (_: Exception) {
         temporaryImage.delete()
         onError("촬영을 시작하지 못했습니다. 카메라 상태를 확인한 뒤 다시 시도하세요.")
+    }
+}
+
+/**
+ * 도감 열람용 원격 official-artwork.
+ * APK에 공식 이미지를 넣지 않으며, 실패 시 로토무 안내만 보여 준다.
+ */
+@Composable
+private fun DexDetailArtwork(pokemonId: Int, nameKo: String) {
+    var imageBitmap by remember(pokemonId) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var failed by remember(pokemonId) { mutableStateOf(false) }
+    var loading by remember(pokemonId) { mutableStateOf(true) }
+
+    LaunchedEffect(pokemonId) {
+        imageBitmap = null
+        failed = false
+        loading = true
+        val bitmap = withContext(Dispatchers.IO) {
+            OfficialArtwork.downloadBitmap(pokemonId)
+        }
+        if (bitmap != null) {
+            imageBitmap = bitmap.asImageBitmap()
+            failed = false
+        } else {
+            failed = true
+        }
+        loading = false
+    }
+
+    when {
+        imageBitmap != null -> {
+            Image(
+                bitmap = imageBitmap!!,
+                contentDescription = "$nameKo 도감 일러스트",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .testTag("dex_detail_artwork"),
+                contentScale = ContentScale.Fit,
+            )
+        }
+        loading -> {
+            Text(
+                OfficialArtwork.LOADING_MESSAGE,
+                color = Color(0xFF3A3A3C),
+                modifier = Modifier.testTag("dex_detail_artwork_loading"),
+            )
+        }
+        else -> {
+            Text(
+                OfficialArtwork.LOAD_FAIL_MESSAGE,
+                color = TipBulletColor,
+                modifier = Modifier.testTag("dex_detail_artwork_fallback"),
+            )
+        }
     }
 }

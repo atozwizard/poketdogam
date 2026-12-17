@@ -30,6 +30,15 @@ class FieldPhotoRegistryTest {
         assertEquals("아니오", FieldPhotoCopy.NO)
         assertTrue(FieldPhotoCopy.ACCEPTED.contains("도감 렌즈"))
     }
+
+    @Test
+    fun discoveryCopyUsesRotomTone() {
+        val first = RotomDiscoveryCopy.recorded("피카츄", "base", 1)
+        assertTrue(first.contains("도감에 기록했어-로"))
+        val again = RotomDiscoveryCopy.recorded("피카츄", "base", 2)
+        assertTrue(again.contains("다시 찾았어-로"))
+        assertTrue(again.contains("2회"))
+    }
 }
 
 /** SharedPreferences 없이 제안 여부만 검사하는 순수 규칙. */
