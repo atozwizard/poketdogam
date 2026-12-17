@@ -1,6 +1,6 @@
 # WORK_STATE
 
-갱신: 2026-12-17 16:05:00 UTC+09:00
+갱신: 2026-12-17 17:04:00 UTC+09:00
 
 ## 사용자 운영 지시
 - 멀티에이전트 자율 진행. **특이·크리티컬만** 보고.
@@ -9,9 +9,9 @@
 
 ## 현재 스냅샷
 - 무힌트 Top-3 **0.9385**, stretch=true
-- 필드: samples **223** / species **148** / popular-core **119/150**
-- Openverse/Wiki로 코어 +6 (280,281,448,503,909,913). 잔여 **31종**.
-- 가이드: `docs/logs/2026-12-17.md` (공개 수집 섹션)
+- 필드: samples **237** / species **162** / popular-core **119/150**
+- 비코어 Openverse query-only로 species +14. 코어는 여전히 잔여 **31종**.
+- 가이드: `docs/logs/2026-12-17.md` (공개 수집·확장 섹션)
 - 관례: `data/raw/field_contributions/inbox/{pokemon_id}_*.jpg` → batch_ingest → approve → promote
 - Git `docs/rotomu-refs` 동기화. 로컬 dex.sqlite 풀은 커밋 금지.
 - **기능 매핑:** `docs/specs/로토무도감_기능매핑.md`
@@ -43,10 +43,10 @@
 - «네» 시 inbox 저장 + `LocalFieldEmbeddingStore` (`local_embeddings.json`)에 온디바이스 임베딩 추가 → `VisualMatcher`가 번들 인덱스 ∪ 로컬로 매칭
 - Android: inbox에 사진이 있으면 «실물 데이터를 트레이너 기지로 보내기» 카드(대기 장수·렌즈 메모 뱃지) → zip 공유(실패 시 JPEG 다중 공유)
 - 웹: `{pokemon_id}_field.jpg` 다운로드 → PC inbox → 가족 필드 루프(`family_field_loop.py`, 문서/운영용)
-- 커버리지 자산: `field_covered_species.json` (148종)
+- 커버리지 자산: `field_covered_species.json` (162종)
 
 ## 다음 자율 작업
-1. **공개 수집 우선:** 잔여 popular-core 31종 → Commons/Openverse 고갈이면 배포 후 폰 기여
-2. 필드 fused Top-3: physical_loo 36.0% → hybrid_loo **39.4%** (`a72e24c`); 커버 확대 후 재벤치 후보
+1. **공개 수집:** 잔여 popular-core 31종·비코어 863종은 Commons/Openverse가 사실상 고갈. 배포 후 폰 기여.
+2. 필드 fused Top-3: physical_loo 36.0% → hybrid_loo **39.4%** (`a72e24c`); species 162 기준 재벤치 후보
 3. Note9 Gen2+ 스캔 스모크(수동, 배포 전)
 4. 노트9 GGUF는 차단 시만 보고

@@ -492,7 +492,7 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 491,Darkrai,다크라이,4,0,True,in_game_only,False,maintain
 492,Shaymin,쉐이미,4,0,True,in_game_only,False,maintain
 493,Arceus,아르세우스,4,0,True,in_game_only,False,maintain
-494,Victini,비크티니,5,0,True,in_game_only,False,maintain
+494,Victini,비크티니,5,1,True,field_covered,False,maintain
 495,Snivy,주리비얀,5,1,True,field_covered,True,maintain
 496,Servine,샤비,5,1,True,field_covered,True,maintain
 497,Serperior,샤로다,5,1,True,field_covered,True,maintain
@@ -504,7 +504,7 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 503,Samurott,대검귀,5,1,True,field_covered,True,maintain
 504,Patrat,보르쥐,5,0,True,in_game_only,False,maintain
 505,Watchog,보르그,5,0,True,in_game_only,False,maintain
-506,Lillipup,요테리,5,0,True,in_game_only,False,maintain
+506,Lillipup,요테리,5,1,True,field_covered,False,maintain
 507,Herdier,하데리어,5,0,True,in_game_only,False,maintain
 508,Stoutland,바랜드,5,1,True,field_covered,False,maintain
 509,Purrloin,쌔비냥,5,0,True,in_game_only,False,maintain
@@ -521,7 +521,7 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 520,Tranquill,유토브,5,0,True,in_game_only,False,maintain
 521,Unfezant,켄호로우,5,0,True,in_game_only,False,maintain
 522,Blitzle,줄뮤마,5,0,True,in_game_only,False,maintain
-523,Zebstrika,제브라이카,5,0,True,in_game_only,False,maintain
+523,Zebstrika,제브라이카,5,1,True,field_covered,False,maintain
 524,Roggenrola,단굴,5,0,True,in_game_only,False,maintain
 525,Boldore,암트르,5,0,True,in_game_only,False,maintain
 526,Gigalith,기가이어스,5,0,True,in_game_only,False,maintain
@@ -536,8 +536,8 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 535,Tympole,동챙이,5,0,True,in_game_only,False,maintain
 536,Palpitoad,두까비,5,0,True,in_game_only,False,maintain
 537,Seismitoad,두빅굴,5,0,True,in_game_only,False,maintain
-538,Throh,던지미,5,0,True,in_game_only,False,maintain
-539,Sawk,타격귀,5,0,True,in_game_only,False,maintain
+538,Throh,던지미,5,1,True,field_covered,False,maintain
+539,Sawk,타격귀,5,1,True,field_covered,False,maintain
 540,Sewaddle,두르보,5,0,True,in_game_only,False,maintain
 541,Swadloon,두르쿤,5,0,True,in_game_only,False,maintain
 542,Leavanny,모아머,5,0,True,in_game_only,False,maintain
@@ -570,11 +570,11 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 569,Garbodor,더스트나,5,0,True,in_game_only,False,maintain
 570,Zorua,조로아,5,0,True,in_game_only,False,maintain
 571,Zoroark,조로아크,5,0,True,in_game_only,False,maintain
-572,Minccino,치라미,5,0,True,in_game_only,False,maintain
-573,Cinccino,치라치노,5,0,True,in_game_only,False,maintain
+572,Minccino,치라미,5,1,True,field_covered,False,maintain
+573,Cinccino,치라치노,5,1,True,field_covered,False,maintain
 574,Gothita,고디탱,5,1,True,field_covered,False,maintain
 575,Gothorita,고디보미,5,0,True,in_game_only,False,maintain
-576,Gothitelle,고디모아젤,5,0,True,in_game_only,False,maintain
+576,Gothitelle,고디모아젤,5,1,True,field_covered,False,maintain
 577,Solosis,유니란,5,0,True,in_game_only,False,maintain
 578,Duosion,듀란,5,0,True,in_game_only,False,maintain
 579,Reuniclus,란쿨루스,5,0,True,in_game_only,False,maintain
@@ -583,7 +583,7 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 582,Vanillite,바닐프티,5,0,True,in_game_only,False,maintain
 583,Vanillish,바닐리치,5,0,True,in_game_only,False,maintain
 584,Vanilluxe,배바닐라,5,0,True,in_game_only,False,maintain
-585,Deerling,사철록,5,0,True,in_game_only,False,maintain
+585,Deerling,사철록,5,1,True,field_covered,False,maintain
 586,Sawsbuck,바라철록,5,1,True,field_covered,False,maintain
 587,Emolga,에몽가,5,0,True,in_game_only,False,maintain
 588,Karrablast,딱정곤,5,0,True,in_game_only,False,maintain
@@ -599,7 +599,7 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 598,Ferrothorn,너트령,5,0,True,in_game_only,False,maintain
 599,Klink,기어르,5,0,True,in_game_only,False,maintain
 600,Klang,기기어르,5,0,True,in_game_only,False,maintain
-601,Klinklang,기기기어르,5,0,True,in_game_only,False,maintain
+601,Klinklang,기기기어르,5,1,True,field_covered,False,maintain
 602,Tynamo,저리어,5,1,True,field_covered,False,maintain
 603,Eelektrik,저리릴,5,0,True,in_game_only,False,maintain
 604,Eelektross,저리더프,5,0,True,in_game_only,False,maintain
@@ -608,11 +608,11 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 607,Litwick,불켜미,5,1,True,field_covered,False,maintain
 608,Lampent,램프라,5,0,True,in_game_only,False,maintain
 609,Chandelure,샹델라,5,0,True,in_game_only,False,maintain
-610,Axew,터검니,5,0,True,in_game_only,False,maintain
+610,Axew,터검니,5,1,True,field_covered,False,maintain
 611,Fraxure,액슨도,5,0,True,in_game_only,False,maintain
 612,Haxorus,액스라이즈,5,0,True,in_game_only,False,maintain
 613,Cubchoo,코고미,5,0,True,in_game_only,False,maintain
-614,Beartic,툰베어,5,0,True,in_game_only,False,maintain
+614,Beartic,툰베어,5,1,True,field_covered,False,maintain
 615,Cryogonal,프리지오,5,0,True,in_game_only,False,maintain
 616,Shelmet,쪼마리,5,0,True,in_game_only,False,maintain
 617,Accelgor,어지리더,5,0,True,in_game_only,False,maintain
@@ -621,9 +621,9 @@ pokemon_id,name_en,name_ko,generation,sample_count,in_game_embedded,status,cover
 620,Mienshao,비조도,5,0,True,in_game_only,False,maintain
 621,Druddigon,크리만,5,0,True,in_game_only,False,maintain
 622,Golett,골비람,5,0,True,in_game_only,False,maintain
-623,Golurk,골루그,5,0,True,in_game_only,False,maintain
+623,Golurk,골루그,5,1,True,field_covered,False,maintain
 624,Pawniard,자망칼,5,0,True,in_game_only,False,maintain
-625,Bisharp,절각참,5,0,True,in_game_only,False,maintain
+625,Bisharp,절각참,5,1,True,field_covered,False,maintain
 626,Bouffalant,버프론,5,1,True,field_covered,False,maintain
 627,Rufflet,수리둥보,5,0,True,in_game_only,False,maintain
 628,Braviary,워글,5,0,True,in_game_only,False,maintain

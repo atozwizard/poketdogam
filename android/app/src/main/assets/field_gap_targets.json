@@ -5,15 +5,69 @@
   "count": 31,
   "targets": [
     {
+      "pokemon_id": 131,
+      "name_ko": "라프라스",
+      "name_en": "Lapras",
+      "priority": "core"
+    },
+    {
       "pokemon_id": 160,
       "name_ko": "장크로다일",
       "name_en": "Feraligatr",
       "priority": "core"
     },
     {
+      "pokemon_id": 174,
+      "name_ko": "푸푸린",
+      "name_en": "Igglybuff",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 183,
+      "name_ko": "마릴",
+      "name_en": "Marill",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 202,
+      "name_ko": "마자용",
+      "name_en": "Wobbuffet",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 225,
+      "name_ko": "딜리버드",
+      "name_en": "Delibird",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 244,
+      "name_ko": "앤테이",
+      "name_en": "Entei",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 247,
+      "name_ko": "데기라스",
+      "name_en": "Pupitar",
+      "priority": "core"
+    },
+    {
       "pokemon_id": 253,
       "name_ko": "나무돌이",
       "name_en": "Grovyle",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 379,
+      "name_ko": "레지스틸",
+      "name_en": "Registeel",
+      "priority": "core"
+    },
+    {
+      "pokemon_id": 386,
+      "name_ko": "테오키스",
+      "name_en": "Deoxys",
       "priority": "core"
     },
     {
@@ -89,6 +143,12 @@
       "priority": "core"
     },
     {
+      "pokemon_id": 890,
+      "name_ko": "무한다이노",
+      "name_en": "Eternatus",
+      "priority": "core"
+    },
+    {
       "pokemon_id": 906,
       "name_ko": "나오하",
       "name_en": "Sprigatito",
@@ -125,69 +185,9 @@
       "priority": "core"
     },
     {
-      "pokemon_id": 131,
-      "name_ko": "라프라스",
-      "name_en": "Lapras",
-      "priority": "core"
-    },
-    {
-      "pokemon_id": 174,
-      "name_ko": "푸푸린",
-      "name_en": "Igglybuff",
-      "priority": "core"
-    },
-    {
-      "pokemon_id": 183,
-      "name_ko": "마릴",
-      "name_en": "Marill",
-      "priority": "core"
-    },
-    {
-      "pokemon_id": 202,
-      "name_ko": "마자용",
-      "name_en": "Wobbuffet",
-      "priority": "core"
-    },
-    {
-      "pokemon_id": 225,
-      "name_ko": "딜리버드",
-      "name_en": "Delibird",
-      "priority": "core"
-    },
-    {
-      "pokemon_id": 247,
-      "name_ko": "데기라스",
-      "name_en": "Pupitar",
-      "priority": "core"
-    },
-    {
-      "pokemon_id": 890,
-      "name_ko": "무한다이노",
-      "name_en": "Eternatus",
-      "priority": "core"
-    },
-    {
       "pokemon_id": 1008,
       "name_ko": "미라이돈",
       "name_en": "Miraidon",
-      "priority": "core"
-    },
-    {
-      "pokemon_id": 244,
-      "name_ko": "앤테이",
-      "name_en": "Entei",
-      "priority": "core"
-    },
-    {
-      "pokemon_id": 379,
-      "name_ko": "레지스틸",
-      "name_en": "Registeel",
-      "priority": "core"
-    },
-    {
-      "pokemon_id": 386,
-      "name_ko": "테오키스",
-      "name_en": "Deoxys",
       "priority": "core"
     }
   ]
