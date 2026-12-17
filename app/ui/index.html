@@ -183,6 +183,7 @@
                 </div>
               </div>
               <div id="typeBadges" class="type-badges"></div>
+              <p id="detailFieldLens" class="field-lens-hint" hidden></p>
               <dl class="detail-grid">
                 <div><dt>키</dt><dd id="detailHeight">-</dd></div>
                 <div><dt>몸무게</dt><dd id="detailWeight">-</dd></div>
@@ -306,6 +307,23 @@
               </div>
               <div id="generationProgress" class="generation-progress" aria-live="polite"></div>
             </section>
+            <section
+              id="fieldGapSection"
+              class="field-gap-section"
+              aria-labelledby="fieldGapTitle"
+              hidden
+            >
+              <div class="panel-heading compact">
+                <div>
+                  <p class="eyebrow">오늘 촬영하면 좋아</p>
+                  <h3 id="fieldGapTitle">오늘 실물 등록 추천</h3>
+                </div>
+              </div>
+              <p id="fieldGapRotomLine" class="field-gap-rotom">
+                오늘은 이 인기 종들의 실물 사진을 도감에 채워 줘-로! 카드·인형을 찍고 확정한 뒤 «네»를 눌러 줘-로.
+              </p>
+              <ul id="fieldGapList" class="field-gap-list"></ul>
+            </section>
             <div class="collection-tools">
               <input id="collectionFilter" type="search" placeholder="등록한 이름·타입 검색" aria-label="내 도감 검색">
               <button id="shareCardButton" class="secondary-command" type="button">공유 카드</button>
@@ -315,12 +333,10 @@
             <p id="qualitySummary" class="quality-summary">품질 로그 대기 중</p>
             <div id="collectionList" class="collection-list"></div>
             <aside class="privacy-card" aria-labelledby="contribHintTitle">
-              <strong id="contribHintTitle">실물 사진 인식 등록</strong>
+              <strong id="contribHintTitle">실물 렌즈 등록</strong>
               <p>
-                도감 종은 이미 있습니다. 촬영 확정 뒤 로토무가 실물 사진이 없으면 «등록하시겠습니까?»로 묻습니다.
-                «네»면 <code>{pokemon_id}_field.jpg</code>를 받아
-                <code>data/raw/field_contributions/inbox/</code>에 두고
-                <code>family_field_loop.py</code>로 인제스트합니다.
+                도감 종은 이미 있어-로. 촬영을 확정하면 로토무가 실물 사진이 없을 때 «등록하시겠습니까?»라고 물어-로.
+                «네»면 사진을 내려받아 도감 inbox에 넣고, 가족 필드 루프로 렌즈에 올려 줘-로.
               </p>
             </aside>
             <aside class="privacy-card">
@@ -344,7 +360,7 @@
     >
       <div class="field-photo-dialog__panel">
         <p class="eyebrow">로토무</p>
-        <h2 id="fieldPhotoDialogTitle">실물 사진 등록</h2>
+        <h2 id="fieldPhotoDialogTitle">실물 렌즈 등록</h2>
         <p id="fieldPhotoDialogPrompt">
           도감에 등록되어 있지만 실물 사진이 등록되지 않은 개체입니다. 등록하시겠습니까?
         </p>

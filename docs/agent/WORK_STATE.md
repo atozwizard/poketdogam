@@ -1,6 +1,6 @@
 # WORK_STATE
 
-갱신: 2026-12-17 14:20:00 UTC+09:00
+갱신: 2026-12-17 14:25:00 UTC+09:00
 
 ## 사용자 운영 지시
 - 멀티에이전트 자율 진행. **특이·크리티컬만** 보고.
@@ -31,15 +31,17 @@
 
 ## UI 메모
 - 웹/안드로이드: «이름으로 찾아 내 도감에 등록»을 기본 경로로 노출 (종은 dex에 이미 있음).
-- 현장 기여 힌트: `data/raw/field_contributions/inbox/` · `docs/logs/2026-12-16.md`
-- Android 갭 추천: `assets/field_gap_targets.json` (37종 중 Top 10 노출)
+- 웹·Android 갭 추천: `field_gap_targets.json` (37종 중 Top 10, «오늘 실물 등록 추천»)
+- 사용자 문구는 세계관 톤(«등록하시겠습니까?» → 다운로드/기지 전송 → inbox → 가족 필드 루프). CLI 경로는 로그/문서만.
+- 웹 상세·후보에 `field_covered_species.json` 기반 «실물 렌즈 · 등록됨/아직 없음» 힌트
+- 웹 자산 테스트: `tests/test_phase_b_web_assets.py`
 
 ## 앱 실물 사진 UX
 - 스캔 확정 후, dex에는 있으나 공개·로컬 실물 사진이 없으면 로토무가 «등록하시겠습니까?» (네/아니오)
 - Android: `FieldPhotoRegistry` → `filesDir/field_contributions/inbox/`
 - «네» 시 inbox 저장 + `LocalFieldEmbeddingStore` (`local_embeddings.json`)에 온디바이스 임베딩 추가 → `VisualMatcher`가 번들 인덱스 ∪ 로컬로 매칭
 - Android: inbox에 사진이 있으면 «실물 데이터를 트레이너 기지로 보내기» 카드(대기 장수·렌즈 메모 뱃지) → zip 공유(실패 시 JPEG 다중 공유)
-- 웹: `{pokemon_id}_field.jpg` 다운로드 → PC inbox → `family_field_loop.py`
+- 웹: `{pokemon_id}_field.jpg` 다운로드 → PC inbox → 가족 필드 루프(`family_field_loop.py`, 문서/운영용)
 - 커버리지 자산: `field_covered_species.json` (124종)
 
 ## 다음 자율 작업

@@ -76,6 +76,10 @@ const elements = {
   fieldPhotoDialog: document.querySelector("#fieldPhotoDialog"),
   fieldPhotoYes: document.querySelector("#fieldPhotoYes"),
   fieldPhotoNo: document.querySelector("#fieldPhotoNo"),
+  fieldGapSection: document.querySelector("#fieldGapSection"),
+  fieldGapList: document.querySelector("#fieldGapList"),
+  fieldGapRotomLine: document.querySelector("#fieldGapRotomLine"),
+  detailFieldLens: document.querySelector("#detailFieldLens"),
 };
 
 const appState = {
@@ -101,11 +105,21 @@ const appState = {
   sessionId: localStorage.getItem("poketdogam.sessionId") || null,
   fieldCoveredIds: new Set(),
   fieldLocalIds: loadFieldLocalIds(),
+  fieldGapTargets: [],
   pendingFieldOfferPokemonId: null,
 };
 
+/** Android FieldPhotoCopy / FieldGapTargets 와 같은 로토무 카피. */
 const FIELD_PHOTO_PROMPT =
   "도감에 등록되어 있지만 실물 사진이 등록되지 않은 개체입니다. 등록하시겠습니까?";
+const FIELD_PHOTO_ACCEPTED =
+  "실물 데이터를 도감 렌즈에 넣었어-로. 내려받은 사진을 inbox에 넣고 가족 필드 루프로 올려 줘-로.";
+const FIELD_PHOTO_DECLINED = "이번엔 실물 사진을 건너뛸게-로.";
+const FIELD_PHOTO_MISSING_CAPTURE = "등록할 촬영본이 없어-로. 다시 촬영한 뒤 확정해 줘-로.";
+const FIELD_GAP_SECTION_TITLE = "오늘 실물 등록 추천";
+const FIELD_GAP_ROTOM_LINE =
+  "오늘은 이 인기 종들의 실물 사진을 도감에 채워 줘-로! 카드·인형을 찍고 확정한 뒤 «네»를 눌러 줘-로.";
+const FIELD_GAP_LIMIT = 10;
 
 const statLabels = {
   hp: "HP",
@@ -830,13 +844,16 @@ function renderCandidates() {
         evidence.push(`이미지 점수 ${Math.round(Number(candidate.visual_confidence) * 100)}/100`);
       }
       const evidenceLabel = evidence.join(" · ") || candidate.match_reason || "-";
+      const fieldLens = fieldLensHint(candidate.pokemon_id);
       return `
         <button class="candidate-item${selected}" type="button" data-form-id="${candidate.form_id}">
           ${artworkTag(candidate.artwork_url, candidate.name_ko)}
           <span class="candidate-main">
             <span>
               <span class="candidate-name">${index + 1}. ${escapeHtml(candidate.name_ko)} · ${escapeHtml(form)}</span>
-              <span class="candidate-meta">${escapeHtml(candidate.name_en || "")} · ${escapeHtml(types)}</span>
+              <span class="candidate-meta">${escapeHtml(candidate.name_en || "")} · ${escapeHtml(types)}${
+                fieldLens ? ` · ${escapeHtml(fieldLens)}` : ""
+              }</span>
             </span>
             <span class="candidate-score" aria-label="후보 순위 점수 ${score}점">점수 ${score}/100</span>
           </span>
@@ -885,6 +902,16 @@ function renderDetail() {
   elements.typeBadges.innerHTML = (detail.types || [])
     .map((type) => `<span class="type-badge">${escapeHtml(localizeType(type))}</span>`)
     .join("");
+  if (elements.detailFieldLens) {
+    const lens = fieldLensHint(detail.pokemon_id);
+    if (lens) {
+      elements.detailFieldLens.hidden = false;
+      elements.detailFieldLens.textContent = lens;
+    } else {
+      elements.detailFieldLens.hidden = true;
+      elements.detailFieldLens.textContent = "";
+    }
+  }
   elements.detailHeight.textContent = detail.height_m ? `${detail.height_m} m` : "-";
   elements.detailWeight.textContent = detail.weight_kg ? `${detail.weight_kg} kg` : "-";
   elements.detailForm.textContent = localizeForm(detail.form_name || "base");
@@ -1574,7 +1601,7 @@ function declineFieldPhotoOffer() {
   if (elements.fieldPhotoDialog) {
     elements.fieldPhotoDialog.hidden = true;
   }
-  showToast("이번엔 실물 사진을 건너뛸게-로.");
+  showToast(FIELD_PHOTO_DECLINED);
 }
 
 function acceptFieldPhotoOffer() {
@@ -1585,7 +1612,7 @@ function acceptFieldPhotoOffer() {
   }
   appState.pendingFieldOfferPokemonId = null;
   if (!file || !Number.isInteger(pokemonId) || pokemonId < 1 || pokemonId > 1025) {
-    showToast("등록할 촬영본이 없어-로. 다시 촬영한 뒤 확정해 줘-로.");
+    showToast(FIELD_PHOTO_MISSING_CAPTURE);
     return;
   }
   const link = document.createElement("a");
@@ -1595,7 +1622,124 @@ function acceptFieldPhotoOffer() {
   setTimeout(() => URL.revokeObjectURL(link.href), 1500);
   appState.fieldLocalIds.add(pokemonId);
   saveFieldLocalIds(appState.fieldLocalIds);
-  showToast("실물 사진을 인식용으로 등록했어-로. inbox에 넣고 family_field_loop.py를 돌려 줘-로.");
+  showToast(FIELD_PHOTO_ACCEPTED);
+  renderDetail();
+  renderCandidates();
+  renderFieldGapTargets();
+}
+
+/**
+ * 공개·로컬 실물 렌즈 유무를 짧은 안내 문구로 돌려준다.
+ * 후보·상세에만 쓰고, 개발 용어는 넣지 않는다.
+ */
+function fieldLensHint(pokemonId) {
+  const id = Number(pokemonId);
+  if (!Number.isInteger(id) || id < 1 || id > 1025) {
+    return "";
+  }
+  if (appState.fieldCoveredIds.size === 0 && appState.fieldLocalIds.size === 0) {
+    return "";
+  }
+  return hasFieldPhoto(id) ? "실물 렌즈 · 등록됨" : "실물 렌즈 · 아직 없음";
+}
+
+function parseFieldGapTargets(payload, limit = FIELD_GAP_LIMIT) {
+  const rows = Array.isArray(payload?.targets)
+    ? payload.targets
+    : Array.isArray(payload?.popular_core_gaps)
+      ? payload.popular_core_gaps
+      : [];
+  const out = [];
+  for (const row of rows) {
+    if (out.length >= limit) {
+      break;
+    }
+    const pokemonId = Number(row?.pokemon_id);
+    if (!Number.isInteger(pokemonId) || pokemonId < 1 || pokemonId > 1025) {
+      continue;
+    }
+    out.push({
+      pokemon_id: pokemonId,
+      name_ko: String(row?.name_ko || ""),
+      name_en: String(row?.name_en || ""),
+      priority: String(row?.priority || "core"),
+    });
+  }
+  return out;
+}
+
+async function loadFieldGapTargets() {
+  try {
+    const response = await fetch("/ui/field_gap_targets.json", { cache: "no-store" });
+    if (!response.ok) {
+      appState.fieldGapTargets = [];
+      return;
+    }
+    const payload = await response.json();
+    appState.fieldGapTargets = parseFieldGapTargets(payload, FIELD_GAP_LIMIT);
+  } catch (_error) {
+    appState.fieldGapTargets = [];
+  }
+}
+
+function renderFieldGapTargets() {
+  if (!elements.fieldGapSection || !elements.fieldGapList) {
+    return;
+  }
+  if (elements.fieldGapRotomLine) {
+    elements.fieldGapRotomLine.textContent = FIELD_GAP_ROTOM_LINE;
+  }
+  const gapTitle = document.querySelector("#fieldGapTitle");
+  if (gapTitle) {
+    gapTitle.textContent = FIELD_GAP_SECTION_TITLE;
+  }
+  const targets = appState.fieldGapTargets || [];
+  if (!targets.length) {
+    elements.fieldGapSection.hidden = true;
+    elements.fieldGapList.innerHTML = "";
+    return;
+  }
+  elements.fieldGapSection.hidden = false;
+  elements.fieldGapList.innerHTML = targets
+    .map((target) => {
+      const covered = hasFieldPhoto(target.pokemon_id);
+      const lens = covered ? "실물 렌즈 · 등록됨" : "촬영 추천";
+      return `
+        <li>
+          <button
+            type="button"
+            class="field-gap-item"
+            data-gap-id="${target.pokemon_id}"
+          >
+            <span class="field-gap-item__name">
+              No.${String(target.pokemon_id).padStart(4, "0")}
+              ${escapeHtml(target.name_ko)}
+              <span class="muted">(${escapeHtml(target.name_en)})</span>
+            </span>
+            <span class="field-gap-item__hint">${escapeHtml(lens)}</span>
+          </button>
+        </li>
+      `;
+    })
+    .join("");
+  elements.fieldGapList.querySelectorAll("[data-gap-id]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = Number(button.dataset.gapId);
+      const match = (appState.fieldGapTargets || []).find((row) => row.pokemon_id === id);
+      focusNameSearch(match?.name_ko || "");
+    });
+  });
+}
+
+/** 갭 추천 종을 스캔 패널 이름 검색으로 넘긴다. */
+function focusNameSearch(nameKo) {
+  const nav = document.querySelector('.nav-button[data-target="scanPanel"]');
+  nav?.click();
+  if (elements.searchInput) {
+    elements.searchInput.value = nameKo;
+    elements.searchInput.focus();
+  }
+  showToast(`${nameKo || "이 종"}을(를) 이름으로 찾아 등록해 줘-로.`);
 }
 
 async function loadFieldCoveredSpecies() {
@@ -1614,6 +1758,13 @@ async function loadFieldCoveredSpecies() {
   } catch (_error) {
     appState.fieldCoveredIds = new Set();
   }
+}
+
+async function bootFieldAssets() {
+  await Promise.all([loadFieldCoveredSpecies(), loadFieldGapTargets()]);
+  renderFieldGapTargets();
+  renderCandidates();
+  renderDetail();
 }
 
 function showToast(message) {
@@ -1966,4 +2117,4 @@ renderDetail();
 renderCollection();
 loadVoiceStatus();
 loadHealth();
-loadFieldCoveredSpecies();
+bootFieldAssets();
