@@ -45,7 +45,7 @@
 - 커버리지 자산: `field_covered_species.json` (124종)
 
 ## 다음 자율 작업
-1. Note9에서 미커버 종(갭 추천) 촬영 → 예 → «트레이너 기지로 보내기» → PC에서 `family_field_loop.py`
-2. Note9 Gen2+ 스캔 스모크(수동)
-3. 필드 fused Top-3: physical_loo 36.0% → hybrid_loo **39.4%** (`a72e24c`). 추가 향상은 가족 촬영
+1. **공개 수집 우선:** popular-core 잔여 37종 → 가능하면 901종 쪽으로 Openverse/Wiki 수집·검토·승격 (폰 촬영 등록은 배포·플레이 때)
+2. 필드 fused Top-3: physical_loo 36.0% → hybrid_loo **39.4%** (`a72e24c`)
+3. Note9 Gen2+ 스캔 스모크(수동, 배포 전)
 4. 노트9 GGUF는 차단 시만 보고
