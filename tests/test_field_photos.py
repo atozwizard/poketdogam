@@ -163,6 +163,93 @@ class FieldPhotoCollectionTest(unittest.TestCase):
         self.assertGreaterEqual(payload["current"]["in_game_embedded_species"], 1025)
         self.assertIn("plush", payload["current"]["object_kind_counts"])
 
+    def test_hybrid_loo_prefers_near_tie_field_over_in_game(self) -> None:
+        """동종 필드 유사도가 인게임과 비슷하면 필드 보너스로 실물을 고른다."""
+        import math
+
+        from scripts.benchmark_field_photos import (
+            _PreparedLooGallery,
+            _match_hybrid_loo,
+        )
+
+        def unit(values: list[float]) -> list[float]:
+            norm = math.sqrt(sum(v * v for v in values))
+            return [v / norm for v in values]
+
+        field_gallery: list[dict[str, object]] = []
+        for idx in range(32):
+            field_gallery.append(
+                {
+                    "sample_id": f"field-bg-{idx}",
+                    "pokemon_id": 800 + idx,
+                    "vector": unit([1.0, 0.04 * ((idx % 5) - 2), 0.01 * (idx % 3)]),
+                    "source": "field",
+                }
+            )
+        field_gallery.append(
+            {
+                "sample_id": "field-25",
+                "pokemon_id": 25,
+                "vector": unit([1.0, 0.20, 0.0]),
+                "source": "field",
+            }
+        )
+        in_game_gallery: list[dict[str, object]] = []
+        for idx in range(32):
+            in_game_gallery.append(
+                {
+                    "sample_id": f"ingame-bg-{idx}",
+                    "pokemon_id": 900 + idx,
+                    "vector": unit([1.0, 0.05 * ((idx % 5) - 2), 0.02 * (idx % 3)]),
+                    "source": "in_game",
+                }
+            )
+        in_game_gallery.append(
+            {
+                "sample_id": "ingame-25",
+                "pokemon_id": 25,
+                "vector": unit([1.0, 0.22, 0.0]),
+                "source": "in_game",
+            }
+        )
+        in_game_gallery.append(
+            {
+                "sample_id": "ingame-133",
+                "pokemon_id": 133,
+                "vector": unit([1.0, -0.30, 0.0]),
+                "source": "in_game",
+            }
+        )
+        prepared_field = _PreparedLooGallery.from_gallery(
+            field_gallery,
+            default_source="field",
+        )
+        prepared_in_game = _PreparedLooGallery.from_gallery(
+            in_game_gallery,
+            default_source="in_game",
+        )
+        meta = {
+            25: {
+                "form_id": "25-base",
+                "form_name": "base",
+                "name_ko": "피카츄",
+                "name_en": "Pikachu",
+                "type1": "electric",
+                "type2": None,
+            }
+        }
+        visual, raw = _match_hybrid_loo(
+            probe_sample_id="probe",
+            probe_vector=unit([1.0, 0.21, 0.0]),
+            field_gallery=prepared_field,
+            in_game_gallery=prepared_in_game,
+            species_meta=meta,
+            top_k=3,
+        )
+        self.assertEqual(int(visual[0].pokemon_id), 25)
+        self.assertEqual(raw[0]["source"], "field")
+        self.assertEqual(visual[0].match_reason, "hybrid_loo_field_preferred")
+
 
 if __name__ == "__main__":
     unittest.main()

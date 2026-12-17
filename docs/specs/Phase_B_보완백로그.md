@@ -18,7 +18,7 @@ Phase B는 **도감답게 보이게**, **실물 렌즈를 키우고**, **Note9�
 | B-UX2 | 정보 보여줄 때 이미지가 필요 | 도감 열람 시 원격 official-artwork URL (파일 미동봉) | `done` |
 | B-UX3 | CLI만으로는 세계관 붕괴 | 앱 팝업·추천·카피 우선, CLI는 승격만 | `done` (기지 전송 카드·웹 갭/렌즈 안내) |
 | B-VIS1 | Android가 Gen1 인덱스만 로드 | Gen1–9 `gen*_visual_index.json` 병합 | `done` |
-| B-VIS2 | 실물 필드 Top-3 ~36% | 인형·카드 렌즈 약함 → 로컬 임베딩·갭 촬영으로 보강 | `in_progress` |
+| B-VIS2 | 실물 필드 Top-3 ~36% | 인형·카드 렌즈 약함 → `hybrid_loo`(plush∪인게임)로 39.4% | `partial` |
 | B-VIS3 | 실물 사진 901종 공백 | popular-core 37종부터 가족 촬영 (`field_gap_targets.json`) | `ops` (사진 필요) |
 | B-LAB1 | 벡터 검색은 인게임 변형 93.85% | 제품 open-search 게이트 유지 | `done` (벤치) |
 | B-LAB2 | 인증 certified=false (미디어 4종) | 필드·카드 등 실측 레인 별도 | `open` |
@@ -44,12 +44,33 @@ Phase B는 **도감답게 보이게**, **실물 렌즈를 키우고**, **Note9�
 - [x] 웹·Android 로토무 카피(`-로`) 통일 잔여 — 웹 갭 추천·실물 팝업·렌즈 안내를 Android `FieldGapTargets` / `FieldPhotoCopy`와 맞춤
 - [x] 기기 inbox → PC 승격: Android «실물 데이터를 트레이너 기지로 보내기» 카드·zip 공유; 웹은 «등록하시겠습니까?» → 다운로드 → inbox → 가족 필드 루프(사용자 문구에서 경로·스크립트명 제거)
 - Note9 실기기: Gen2+ 스캔 1회 이상 스모크(수동)
-- 필드 Top-3 ~36% → 가족 촬영으로 popular-core 37갭 축소
+- 필드 Top-3: `physical_loo` 36.0% → `hybrid_loo` 39.4%(2026-12-17). plush는 7.4%→22.2%. 나머지 갭은 가족 촬영(`field_gap_targets.json`)으로 축소
 
-## 5. 변경 이력
+## 5. B-VIS2 레버 (2026-12-17)
+
+선택: **하이브리드 갤러리 + object-kind 라우팅** (후보 1·3 결합).
+
+근거:
+- plush 27건 중 동종 필드 LOO 피어는 9건뿐 → 필드만으로는 상한이 낮다.
+- 제품 open-search의 갤러리 평균 중심화는 `physical_loo` 경로에 빠져 있었고, 필드·인게임을 한 평균으로 섞으면 figure가 소폭 하락했다.
+- figure는 필드 피어가 충분해 필드-only LOO(+출처별 중심화)가 낫다. plush만 인게임 derived를 UNION한다.
+
+결과 (`--reference-mode hybrid_loo --ocr-text-kinds-only`, n=198):
+
+| 지표 | physical_loo | hybrid_loo |
+| --- | ---: | ---: |
+| fused Top-3 | 0.3604 | **0.3939** |
+| visual Top-3 | 0.335 | 0.3586 |
+| plush fused Top-3 | 0.0741 | **0.2222** |
+| figure fused Top-3 | 0.391 | 0.4076 |
+
+산출물: `data/vision/field_benchmark_hybrid_loo.json`, CLI `--reference-mode hybrid_loo`.
+
+## 6. 변경 이력
 
 | 수정일자 | 요약 |
 | --- | --- |
 | 2026-12-17 | 초안: 대화 보완점 → Phase B 매핑 |
 | 2026-12-17 | B1–B4 구현 반영(일러스트·공유·갭 추천·Gen1–9 병합·발견 카피) |
+| 2026-12-17 | B-VIS2: hybrid_loo(plush∪인게임, 출처별 중심화) fused 39.4% |
 | 2026-12-17 | 웹 `field_gap_targets` UI·실물 렌즈 카피·커버 힌트·자산 테스트 반영 |
