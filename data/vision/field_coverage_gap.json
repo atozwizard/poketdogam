@@ -10,34 +10,36 @@
     "popular_core_species": 150
   },
   "current": {
-    "eligible_field_samples": 198,
-    "field_covered_species": 124,
+    "eligible_field_samples": 223,
+    "field_covered_species": 148,
     "field_covered_creators": 32,
     "in_game_embedded_species": 1025,
     "popular_core_total": 150,
-    "popular_core_field_covered": 113,
+    "popular_core_field_covered": 119,
     "object_kind_counts": {
       "card": 4,
-      "figure_or_toy": 157,
-      "goods": 2,
-      "plush": 27,
+      "figure_or_toy": 177,
+      "goods": 4,
+      "plush": 30,
       "user_screenshot": 8
     }
   },
   "gaps": {
-    "field_species": 901,
+    "field_species": 877,
     "field_creators": 0,
-    "field_samples": 255,
+    "field_samples": 230,
     "in_game_species": 0,
-    "popular_core_field": 37
+    "popular_core_field": 31
   },
   "contribution_brief": [
     "Photograph cards, plush, figures, stickers, goods, or capture clean screenshots.",
     "Fill at least 70% of the frame; keep the card-name band readable for cards.",
     "No children or identifiable bystanders in frame.",
     "Declare license (owner_granted or CC) and creator name.",
-    "Ingest with scripts/ingest_field_contribution.py or scripts/batch_ingest_field_contributions.py.",
-    "Prefer the weekly popular-core targets in data/vision/field_coverage_campaign.json."
+    "Drop files as data/raw/field_contributions/inbox/{pokemon_id}_*.jpg then run batch_ingest_field_contributions.py --inbox.",
+    "Ingest with scripts/ingest_field_contribution.py or scripts/batch_ingest_field_contributions.py; approve via approve_field_contributions.py.",
+    "Prefer the weekly popular-core targets in data/vision/field_coverage_campaign.json.",
+    "Do not weaken the Openverse ≥320px filter globally; contribution ingest has its own short-side gate."
   ],
   "missing_species": [
     {
@@ -464,16 +466,6 @@
       "pokemon_id": 60,
       "name_en": "Poliwag",
       "name_ko": "발챙이",
-      "generation": 1,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 61,
-      "name_en": "Poliwhirl",
-      "name_ko": "슈륙챙이",
       "generation": 1,
       "sample_count": 0,
       "in_game_embedded": true,
@@ -1621,16 +1613,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 213,
-      "name_en": "Shuckle",
-      "name_ko": "단단지",
-      "generation": 2,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 214,
       "name_en": "Heracross",
       "name_ko": "헤라크로스",
@@ -2128,26 +2110,6 @@
       "sample_count": 0,
       "in_game_embedded": true,
       "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 280,
-      "name_en": "Ralts",
-      "name_ko": "랄토스",
-      "generation": 3,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 281,
-      "name_en": "Kirlia",
-      "name_ko": "킬리아",
-      "generation": 3,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
       "status": "in_game_only"
     },
     {
@@ -3621,16 +3583,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 448,
-      "name_en": "Lucario",
-      "name_ko": "루카리오",
-      "generation": 4,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 449,
       "name_en": "Hippopotas",
       "name_ko": "히포포타스",
@@ -4041,16 +3993,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 503,
-      "name_en": "Samurott",
-      "name_ko": "대검귀",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 504,
       "name_en": "Patrat",
       "name_ko": "보르쥐",
@@ -4084,16 +4026,6 @@
       "pokemon_id": 507,
       "name_en": "Herdier",
       "name_ko": "하데리어",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 508,
-      "name_en": "Stoutland",
-      "name_ko": "바랜드",
       "generation": 5,
       "sample_count": 0,
       "in_game_embedded": true,
@@ -4281,26 +4213,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 527,
-      "name_en": "Woobat",
-      "name_ko": "또르박쥐",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 528,
-      "name_en": "Swoobat",
-      "name_ko": "맘박쥐",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 529,
       "name_en": "Drilbur",
       "name_ko": "두더류",
@@ -4471,16 +4383,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 546,
-      "name_en": "Cottonee",
-      "name_ko": "소미안",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 547,
       "name_en": "Whimsicott",
       "name_ko": "엘풍",
@@ -4621,16 +4523,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 561,
-      "name_en": "Sigilyph",
-      "name_ko": "심보러",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 562,
       "name_en": "Yamask",
       "name_ko": "데스마스",
@@ -4751,16 +4643,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 574,
-      "name_en": "Gothita",
-      "name_ko": "고디탱",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 575,
       "name_en": "Gothorita",
       "name_ko": "고디보미",
@@ -4871,16 +4753,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 586,
-      "name_en": "Sawsbuck",
-      "name_ko": "바라철록",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 587,
       "name_en": "Emolga",
       "name_ko": "에몽가",
@@ -4921,16 +4793,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 591,
-      "name_en": "Amoonguss",
-      "name_ko": "뽀록나",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 592,
       "name_en": "Frillish",
       "name_ko": "탱그릴",
@@ -4964,16 +4826,6 @@
       "pokemon_id": 595,
       "name_en": "Joltik",
       "name_ko": "파쪼옥",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 596,
-      "name_en": "Galvantula",
-      "name_ko": "전툴라",
       "generation": 5,
       "sample_count": 0,
       "in_game_embedded": true,
@@ -5031,16 +4883,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 602,
-      "name_en": "Tynamo",
-      "name_ko": "저리어",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 603,
       "name_en": "Eelektrik",
       "name_ko": "저리릴",
@@ -5061,29 +4903,9 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 605,
-      "name_en": "Elgyem",
-      "name_ko": "리그레",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 606,
       "name_en": "Beheeyem",
       "name_ko": "벰크",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 607,
-      "name_en": "Litwick",
-      "name_ko": "불켜미",
       "generation": 5,
       "sample_count": 0,
       "in_game_embedded": true,
@@ -5271,16 +5093,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 626,
-      "name_en": "Bouffalant",
-      "name_ko": "버프론",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 627,
       "name_en": "Rufflet",
       "name_ko": "수리둥보",
@@ -5304,16 +5116,6 @@
       "pokemon_id": 629,
       "name_en": "Vullaby",
       "name_ko": "벌차이",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 630,
-      "name_en": "Mandibuzz",
-      "name_ko": "버랜지나",
       "generation": 5,
       "sample_count": 0,
       "in_game_embedded": true,
@@ -5354,16 +5156,6 @@
       "pokemon_id": 634,
       "name_en": "Zweilous",
       "name_ko": "디헤드",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 635,
-      "name_en": "Hydreigon",
-      "name_ko": "삼삼드래",
       "generation": 5,
       "sample_count": 0,
       "in_game_embedded": true,
@@ -5474,16 +5266,6 @@
       "pokemon_id": 646,
       "name_en": "Kyurem",
       "name_ko": "큐레무",
-      "generation": 5,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": false,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 648,
-      "name_en": "Meloetta",
-      "name_ko": "메로엣타",
       "generation": 5,
       "sample_count": 0,
       "in_game_embedded": true,
@@ -7891,16 +7673,6 @@
       "status": "in_game_only"
     },
     {
-      "pokemon_id": 909,
-      "name_en": "Fuecoco",
-      "name_ko": "뜨아거",
-      "generation": 9,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
       "pokemon_id": 910,
       "name_en": "Crocalor",
       "name_ko": "악뜨거",
@@ -7914,16 +7686,6 @@
       "pokemon_id": 911,
       "name_en": "Skeledirge",
       "name_ko": "라우드본",
-      "generation": 9,
-      "sample_count": 0,
-      "in_game_embedded": true,
-      "covered_core": true,
-      "status": "in_game_only"
-    },
-    {
-      "pokemon_id": 913,
-      "name_en": "Quaxwell",
-      "name_ko": "아꾸왁",
       "generation": 9,
       "sample_count": 0,
       "in_game_embedded": true,
@@ -9223,6 +8985,16 @@
       "status": "field_covered"
     },
     {
+      "pokemon_id": 61,
+      "name_en": "Poliwhirl",
+      "name_ko": "슈륙챙이",
+      "generation": 1,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
       "pokemon_id": 71,
       "name_en": "Victreebel",
       "name_ko": "우츠보트",
@@ -9427,7 +9199,7 @@
       "name_en": "Mewtwo",
       "name_ko": "뮤츠",
       "generation": 1,
-      "sample_count": 1,
+      "sample_count": 2,
       "in_game_embedded": true,
       "covered_core": true,
       "status": "field_covered"
@@ -9593,6 +9365,16 @@
       "status": "field_covered"
     },
     {
+      "pokemon_id": 213,
+      "name_en": "Shuckle",
+      "name_ko": "단단지",
+      "generation": 2,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
       "pokemon_id": 242,
       "name_en": "Blissey",
       "name_ko": "해피너스",
@@ -9746,6 +9528,26 @@
       "pokemon_id": 260,
       "name_en": "Swampert",
       "name_ko": "대짱이",
+      "generation": 3,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 280,
+      "name_en": "Ralts",
+      "name_ko": "랄토스",
+      "generation": 3,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 281,
+      "name_en": "Kirlia",
+      "name_ko": "킬리아",
       "generation": 3,
       "sample_count": 1,
       "in_game_embedded": true,
@@ -9943,6 +9745,16 @@
       "status": "field_covered"
     },
     {
+      "pokemon_id": 448,
+      "name_en": "Lucario",
+      "name_ko": "루카리오",
+      "generation": 4,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
       "pokemon_id": 470,
       "name_en": "Leafeon",
       "name_ko": "리피아",
@@ -10073,9 +9885,179 @@
       "status": "field_covered"
     },
     {
+      "pokemon_id": 503,
+      "name_en": "Samurott",
+      "name_ko": "대검귀",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 508,
+      "name_en": "Stoutland",
+      "name_ko": "바랜드",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 527,
+      "name_en": "Woobat",
+      "name_ko": "또르박쥐",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 528,
+      "name_en": "Swoobat",
+      "name_ko": "맘박쥐",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 546,
+      "name_en": "Cottonee",
+      "name_ko": "소미안",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 561,
+      "name_en": "Sigilyph",
+      "name_ko": "심보러",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 574,
+      "name_en": "Gothita",
+      "name_ko": "고디탱",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 586,
+      "name_en": "Sawsbuck",
+      "name_ko": "바라철록",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 591,
+      "name_en": "Amoonguss",
+      "name_ko": "뽀록나",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 596,
+      "name_en": "Galvantula",
+      "name_ko": "전툴라",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 602,
+      "name_en": "Tynamo",
+      "name_ko": "저리어",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 605,
+      "name_en": "Elgyem",
+      "name_ko": "리그레",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 607,
+      "name_en": "Litwick",
+      "name_ko": "불켜미",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 626,
+      "name_en": "Bouffalant",
+      "name_ko": "버프론",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 630,
+      "name_en": "Mandibuzz",
+      "name_ko": "버랜지나",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 635,
+      "name_en": "Hydreigon",
+      "name_ko": "삼삼드래",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
       "pokemon_id": 647,
       "name_en": "Keldeo",
       "name_ko": "케르디오",
+      "generation": 5,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 648,
+      "name_en": "Meloetta",
+      "name_ko": "메로엣타",
       "generation": 5,
       "sample_count": 1,
       "in_game_embedded": true,
@@ -10283,9 +10265,29 @@
       "status": "field_covered"
     },
     {
+      "pokemon_id": 909,
+      "name_en": "Fuecoco",
+      "name_ko": "뜨아거",
+      "generation": 9,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
       "pokemon_id": 912,
       "name_en": "Quaxly",
       "name_ko": "꾸왁스",
+      "generation": 9,
+      "sample_count": 1,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "field_covered"
+    },
+    {
+      "pokemon_id": 913,
+      "name_en": "Quaxwell",
+      "name_ko": "아꾸왁",
       "generation": 9,
       "sample_count": 1,
       "in_game_embedded": true,

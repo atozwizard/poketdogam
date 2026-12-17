@@ -1,16 +1,17 @@
 # WORK_STATE
 
-갱신: 2026-12-17 14:25:00 UTC+09:00
+갱신: 2026-12-17 16:05:00 UTC+09:00
 
 ## 사용자 운영 지시
 - 멀티에이전트 자율 진행. **특이·크리티컬만** 보고.
 - 압축 재개 시: `docs/specs/온디바이스_무료티어_계획.md`, `docs/specs/public_love_반영_계획.md`, 본 파일, `git status` 재독.
+- **공개 수집 우선 / 폰 촬영은 배포·플레이 시**
 
 ## 현재 스냅샷
 - 무힌트 Top-3 **0.9385**, stretch=true
-- 필드: samples **198** / species **124** / popular-core **113/150**
-- Openverse/Wiki 정체(잔여 ~37종). **가족 기여 경로 준비됨** (`89d0d4e`).
-- 가이드: `docs/logs/2026-12-16.md`
+- 필드: samples **223** / species **148** / popular-core **119/150**
+- Openverse/Wiki로 코어 +6 (280,281,448,503,909,913). 잔여 **31종**.
+- 가이드: `docs/logs/2026-12-17.md` (공개 수집 섹션)
 - 관례: `data/raw/field_contributions/inbox/{pokemon_id}_*.jpg` → batch_ingest → approve → promote
 - Git `docs/rotomu-refs` 동기화. 로컬 dex.sqlite 풀은 커밋 금지.
 - **기능 매핑:** `docs/specs/로토무도감_기능매핑.md`
@@ -26,12 +27,12 @@
 - [x] B4 Gen1–9 visual index 동기화·병합 (`syncVerifiedDex` + `VisualMatcher`, gen1 필수·나머지 선택, 합계 약 7.8MB)
 - [x] «네» 실물 등록 → `LocalFieldEmbeddingStore` 온디바이스 렌즈 보강
 - [x] inbox → 트레이너 기지 zip/공유 카드 (`FieldContributionExport`, CLI 미노출)
-- [ ] 필드 Top-3 ~36% 개선(가족 촬영 ops)
+- [ ] 필드 Top-3 ~36% 개선(가족 촬영 ops) — 공개 수집으로 species 확대 중
 - [ ] STT 실시간 대화 (deferred)
 
 ## UI 메모
 - 웹/안드로이드: «이름으로 찾아 내 도감에 등록»을 기본 경로로 노출 (종은 dex에 이미 있음).
-- 웹·Android 갭 추천: `field_gap_targets.json` (37종 중 Top 10, «오늘 실물 등록 추천»)
+- 웹·Android 갭 추천: `field_gap_targets.json` (잔여 31종, «오늘 실물 등록 추천»)
 - 사용자 문구는 세계관 톤(«등록하시겠습니까?» → 다운로드/기지 전송 → inbox → 가족 필드 루프). CLI 경로는 로그/문서만.
 - 웹 상세·후보에 `field_covered_species.json` 기반 «실물 렌즈 · 등록됨/아직 없음» 힌트
 - 웹 자산 테스트: `tests/test_phase_b_web_assets.py`
@@ -42,10 +43,10 @@
 - «네» 시 inbox 저장 + `LocalFieldEmbeddingStore` (`local_embeddings.json`)에 온디바이스 임베딩 추가 → `VisualMatcher`가 번들 인덱스 ∪ 로컬로 매칭
 - Android: inbox에 사진이 있으면 «실물 데이터를 트레이너 기지로 보내기» 카드(대기 장수·렌즈 메모 뱃지) → zip 공유(실패 시 JPEG 다중 공유)
 - 웹: `{pokemon_id}_field.jpg` 다운로드 → PC inbox → 가족 필드 루프(`family_field_loop.py`, 문서/운영용)
-- 커버리지 자산: `field_covered_species.json` (124종)
+- 커버리지 자산: `field_covered_species.json` (148종)
 
 ## 다음 자율 작업
-1. **공개 수집 우선:** popular-core 잔여 37종 → 가능하면 901종 쪽으로 Openverse/Wiki 수집·검토·승격 (폰 촬영 등록은 배포·플레이 때)
-2. 필드 fused Top-3: physical_loo 36.0% → hybrid_loo **39.4%** (`a72e24c`)
+1. **공개 수집 우선:** 잔여 popular-core 31종 → Commons/Openverse 고갈이면 배포 후 폰 기여
+2. 필드 fused Top-3: physical_loo 36.0% → hybrid_loo **39.4%** (`a72e24c`); 커버 확대 후 재벤치 후보
 3. Note9 Gen2+ 스캔 스모크(수동, 배포 전)
 4. 노트9 GGUF는 차단 시만 보고
