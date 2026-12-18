@@ -49,6 +49,36 @@ class RotomVoiceController(
         speakNarrationInternal(detail, token)
     }
 
+    /**
+     * Cascaded STT 단답 등 임의 문장을 한국어 TTS로 읽는다.
+     * 울음소리·로컬 낭독 팩은 건너뛴다.
+     */
+    fun speakText(text: String, utteranceId: String = "rotom-dialog") {
+        val token = beginPlayback()
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) {
+            onStatus("읽을 문장이 비어 있습니다.")
+            return
+        }
+        if (!isTtsReady()) {
+            onStatus("기기 음성 엔진을 준비 중입니다.")
+            return
+        }
+        onStatus("로토무가 답합니다.")
+        mainHandler.post {
+            if (!isCurrent(token)) return@post
+            textToSpeech.language = Locale.KOREAN
+            textToSpeech.setPitch(1.14f)
+            textToSpeech.setSpeechRate(1.04f)
+            textToSpeech.speak(
+                trimmed,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "$utteranceId-$token",
+            )
+        }
+    }
+
     private fun speakNarrationInternal(detail: DexDetail, token: Int) {
         if (!isCurrent(token)) return
         if (audioPlayer.hasLocalNarration(detail.pokemonId)) {

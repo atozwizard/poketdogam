@@ -27,7 +27,7 @@ Phase B는 **도감답게 보이게**, **실물 렌즈를 키우고**, **Note9�
 | B-AND3 | 확정 시 발견 카피 | `RotomDiscoveryCopy` (-로) | `done` |
 | B-AND4 | 오늘 실물 등록 추천 | popular-core 갭 Top~10 UI | `done` |
 | B-AND5 | «네» 후 온디바이스 렌즈 보강 | `LocalFieldEmbeddingStore` ∪ `VisualMatcher` | `done` |
-| B-OOS1 | STT 실시간 대화 | Phase C | `deferred` |
+| B-OOS1 | STT 실시간 대화 | Phase C V-1 시작: `로토무에게 말하기` → SpeechRecognizer→RotomShortChat→TTS | `started` |
 | B-OOS2 | QR·지도·1B GGUF 상시 | Phase C / OOS | `deferred` |
 
 ## 3. 이번 스프린트 완료 기준

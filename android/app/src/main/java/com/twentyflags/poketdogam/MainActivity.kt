@@ -126,6 +126,14 @@ private fun PoketdogamScreen() {
                 PackageManager.PERMISSION_GRANTED
         )
     }
+    var hasMicPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    var voiceListening by remember { mutableStateOf(false) }
+    var voiceHeard by remember { mutableStateOf<String?>(null) }
     var candidates by remember { mutableStateOf(emptyList<DexCandidate>()) }
     var detail by remember { mutableStateOf<DexDetail?>(null) }
     var scanInFlight by remember { mutableStateOf(false) }
@@ -189,10 +197,62 @@ private fun PoketdogamScreen() {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> hasPermission = granted }
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasMicPermission = granted
+        if (!granted) {
+            status = "마이크 권한이 없으면 로토무에게 말할 수 없어-로."
+        }
+    }
 
     fun speak(selected: DexDetail) {
         status = "${selected.nameKo} 울음소리와 설명을 재생합니다."
         voiceController.playCryThenNarration(selected)
+    }
+
+    val speechListener = remember {
+        RotomSpeechListener(
+            context = context,
+            onPartial = { partial -> voiceHeard = partial },
+            onFinal = { heard ->
+                voiceHeard = heard
+                val selected = detail
+                if (selected == null) {
+                    status = "먼저 도감에서 종을 확정해 줘-로."
+                    return@RotomSpeechListener
+                }
+                val turn = RotomVoiceDialogRouter.route(selected, heard)
+                chatAnswer = turn.answerText
+                status = "들었음: ${turn.heardText}"
+                voiceController.speakText(turn.answerText, utteranceId = "rotom-stt")
+            },
+            onError = { message ->
+                status = message
+            },
+            onListeningChanged = { listening ->
+                voiceListening = listening
+            },
+        )
+    }
+    DisposableEffect(speechListener) {
+        onDispose { speechListener.close() }
+    }
+
+    fun startRotomVoiceDialog() {
+        val selected = detail
+        if (selected == null) {
+            status = "먼저 도감에서 종을 확정해 줘-로."
+            return
+        }
+        if (!hasMicPermission) {
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        voiceController.stop()
+        voiceHeard = null
+        status = "로토무가 듣는 중… (${speechListener.engineName})"
+        speechListener.start(preferOfflinePlaceholder = false)
     }
 
     fun clearPendingCapture() {
@@ -615,6 +675,40 @@ private fun PoketdogamScreen() {
                                     Text(question)
                                 }
                             }
+                        }
+                        Button(
+                            onClick = {
+                                if (voiceListening) {
+                                    speechListener.stop()
+                                    status = "듣기를 멈췄어-로."
+                                } else {
+                                    startRotomVoiceDialog()
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("rotom_speak_to_button"),
+                        ) {
+                            Text(
+                                if (voiceListening) {
+                                    "듣는 중… (탭하면 중지)"
+                                } else {
+                                    "로토무에게 말하기"
+                                },
+                            )
+                        }
+                        Text(
+                            "STT→단답→TTS (V-1). 임시 엔진: Android SpeechRecognizer(한국어). " +
+                                "Note9는 Google/한국어 언어팩이 필요할 수 있어-로. " +
+                                "완전 오프라인은 sherpa-onnx 자리표시 후 교체 예정.",
+                            color = Color(0xFF3A3A3C),
+                        )
+                        voiceHeard?.let { heard ->
+                            Text(
+                                "인식: $heard",
+                                color = Color(0xFF3A3A3C),
+                                modifier = Modifier.testTag("rotom_stt_heard"),
+                            )
                         }
                         chatAnswer?.let { answer ->
                             Text(

@@ -1,7 +1,9 @@
 {
   "schema_version": 1,
-  "description": "popular-core gaps without field photos (status!=field_covered AND covered_core)",
+  "description": "popular-core gaps without field photos (status!=field_covered AND covered_core). Public Openverse/Commons exhausted 2026-12-18; remaining are playtime/phone contribution only.",
   "source": "data/vision/field_coverage_gap.csv",
+  "public_collection_exhausted": true,
+  "fill_path": "playtime_phone_contribution",
   "count": 31,
   "targets": [
     {

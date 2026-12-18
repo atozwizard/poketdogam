@@ -59,10 +59,10 @@
   },
   "benchmark_path": "data/vision/universal_benchmark.json",
   "field_pilot": {
-    "species": 124,
-    "samples": 198,
+    "species": 162,
+    "samples": 237,
     "creators": 32,
-    "popular_core_field_covered": 113,
+    "popular_core_field_covered": 119,
     "pending_review_count": 0,
     "benchmark_path": "data/vision/field_benchmark.json",
     "fused_species_recall_at_3": 0.0632,
@@ -72,7 +72,10 @@
     "hybrid_loo_benchmark_path": "data/vision/field_benchmark_hybrid_loo.json",
     "hybrid_loo_fused_species_recall_at_3": 0.3939,
     "hybrid_loo_visual_species_recall_at_3": 0.3586,
-    "hybrid_loo_plush_fused_species_recall_at_3": 0.2222
+    "hybrid_loo_plush_fused_species_recall_at_3": 0.2222,
+    "inventory_synced_at": "2026-12-18T01:45:00+00:00",
+    "public_core_gap_remaining": 31,
+    "public_collection_status": "core31_exhausted_playtime_only"
   },
   "cross_generation_species_recall_at_3": 0.9385,
   "interpretation": "Certified only when the no-hint, flat all-generation product path reaches Top-3 90% and at least 4 media kinds have actually been evaluated. Generation-scoped scores are laboratory diagnostics and corpus media-kind labels are coverage inventory, not accuracy evidence. Physical field accuracy remains a separate gate."

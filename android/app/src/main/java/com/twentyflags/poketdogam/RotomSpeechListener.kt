@@ -1,0 +1,201 @@
+package com.twentyflags.poketdogam
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Phase C V-1 임시 STT 훅.
+ *
+ * 기본 엔진은 Android [SpeechRecognizer](한국어)다.
+ * Note9에서는 Google 음성 인식·한국어 언어팩이 필요할 수 있다(완전 오프라인 아님).
+ * 이후 sherpa-onnx 등 온디바이스 엔진으로 교체할 수 있도록 [Engine] 인터페이스로 분리한다.
+ */
+class RotomSpeechListener(
+    private val context: Context,
+    private val onPartial: (String) -> Unit = {},
+    private val onFinal: (String) -> Unit,
+    private val onError: (String) -> Unit,
+    private val onListeningChanged: (Boolean) -> Unit = {},
+) : AutoCloseable {
+    interface Engine {
+        fun startListening()
+        fun stopListening()
+        fun destroy()
+    }
+
+    private val listening = AtomicBoolean(false)
+    private var engine: Engine? = null
+
+    /** 사용 중인 STT 백엔드 이름(로그·상태 표시용). */
+    val engineName: String
+        get() = when (engine) {
+            is AndroidSpeechRecognizerEngine -> "SpeechRecognizer(ko-KR, interim)"
+            is SherpaOnnxPlaceholderEngine -> "sherpa-onnx(placeholder)"
+            else -> "none"
+        }
+
+    /**
+     * 마이크 청취를 시작한다.
+     * [preferOfflinePlaceholder]가 true이면 sherpa-onnx 자리표시만 쓰고 실제 인식은 하지 않는다.
+     */
+    fun start(preferOfflinePlaceholder: Boolean = false) {
+        if (!listening.compareAndSet(false, true)) return
+        onListeningChanged(true)
+        val chosen: Engine = when {
+            preferOfflinePlaceholder -> SherpaOnnxPlaceholderEngine(
+                onError = { message ->
+                    listening.set(false)
+                    onListeningChanged(false)
+                    onError(message)
+                },
+            )
+            SpeechRecognizer.isRecognitionAvailable(context) -> AndroidSpeechRecognizerEngine(
+                context = context,
+                onPartial = onPartial,
+                onFinal = { text ->
+                    listening.set(false)
+                    onListeningChanged(false)
+                    onFinal(text)
+                },
+                onError = { message ->
+                    listening.set(false)
+                    onListeningChanged(false)
+                    onError(message)
+                },
+            )
+            else -> {
+                listening.set(false)
+                onListeningChanged(false)
+                onError("이 기기에서 음성 인식을 쓸 수 없어-로. 한국어 언어팩을 확인해 줘-로.")
+                return
+            }
+        }
+        engine?.destroy()
+        engine = chosen
+        chosen.startListening()
+    }
+
+    fun stop() {
+        engine?.stopListening()
+        if (listening.compareAndSet(true, false)) {
+            onListeningChanged(false)
+        }
+    }
+
+    override fun close() {
+        stop()
+        engine?.destroy()
+        engine = null
+    }
+
+    /**
+     * Android OS SpeechRecognizer 래퍼.
+     * 네트워크/Google 언어팩에 의존할 수 있어 Note9 임시 경로다.
+     */
+    private class AndroidSpeechRecognizerEngine(
+        context: Context,
+        private val onPartial: (String) -> Unit,
+        private val onFinal: (String) -> Unit,
+        private val onError: (String) -> Unit,
+    ) : Engine {
+        private val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+        private val finished = AtomicBoolean(false)
+
+        init {
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) = Unit
+                override fun onBeginningOfSpeech() = Unit
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() = Unit
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val text = firstResult(partialResults) ?: return
+                    onPartial(text)
+                }
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+                override fun onResults(results: Bundle?) {
+                    if (!finished.compareAndSet(false, true)) return
+                    val text = firstResult(results).orEmpty()
+                    if (text.isBlank()) {
+                        onError("찌릿… 인식된 말이 없어-로. 다시 말해 줘-로.")
+                    } else {
+                        onFinal(text)
+                    }
+                }
+                override fun onError(error: Int) {
+                    if (!finished.compareAndSet(false, true)) return
+                    onError(errorMessage(error))
+                }
+            })
+        }
+
+        override fun startListening() {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                )
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.KOREAN.toLanguageTag())
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                // 가능하면 온디바이스 인식을 요청한다. 미지원이면 OS가 네트워크로 폴백할 수 있다.
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            }
+            recognizer.startListening(intent)
+        }
+
+        override fun stopListening() {
+            runCatching { recognizer.stopListening() }
+        }
+
+        override fun destroy() {
+            finished.set(true)
+            runCatching { recognizer.cancel() }
+            runCatching { recognizer.destroy() }
+        }
+
+        private fun firstResult(bundle: Bundle?): String? {
+            val list = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            return list?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+        }
+
+        private fun errorMessage(code: Int): String = when (code) {
+            SpeechRecognizer.ERROR_AUDIO -> "마이크 입력을 읽지 못했어-로."
+            SpeechRecognizer.ERROR_CLIENT -> "음성 인식 클라이언트가 멈췄어-로."
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                "마이크 권한이 필요해-로. 허용한 뒤 다시 눌러 줘-로."
+            SpeechRecognizer.ERROR_NETWORK,
+            SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+            -> "네트워크 음성 인식이 실패했어-로. 한국어 오프라인 팩이 있으면 더 나아-로."
+            SpeechRecognizer.ERROR_NO_MATCH -> "찌릿… 말을 알아듣지 못했어-로."
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "음성 인식기가 바빠-로. 잠깐 뒤 다시 해 줘-로."
+            SpeechRecognizer.ERROR_SERVER -> "음성 인식 서버 오류야-로."
+            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "말이 들리지 않았어-로. 조금 더 가까이 말해 줘-로."
+            else -> "음성 인식 오류($code)-로."
+        }
+    }
+
+    /**
+     * sherpa-onnx 온디바이스 STT 자리표시.
+     * 모델 번들·네이티브 바인딩이 붙기 전에는 실제 인식을 하지 않는다.
+     */
+    private class SherpaOnnxPlaceholderEngine(
+        private val onError: (String) -> Unit,
+    ) : Engine {
+        override fun startListening() {
+            onError(
+                "sherpa-onnx 온디바이스 STT는 아직 자리만 있어-로. " +
+                    "지금은 SpeechRecognizer(한국어) 임시 경로를 써 줘-로.",
+            )
+        }
+
+        override fun stopListening() = Unit
+        override fun destroy() = Unit
+    }
+}
