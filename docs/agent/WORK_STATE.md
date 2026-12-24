@@ -237,3 +237,18 @@
 - 오늘의 앱 코드, 데이터, 문서를 `docs/rotomu-refs`에 커밋한다. 음원, 큰 DB, 모델 파일, `data/raw/`는 넣지 않는다.
 - 음원 폴더 `data/local_audio`는 비공개 저장소 `poketdogam-audio`의 작업 폴더다. 음원을 바꾸면 그 폴더에서 따로 커밋한다.
 - 한국판 음원 추출은 Cursor 쪽에서 `data/raw/anime_cries_src/ko`에 진행 중이다. Claude 스레드는 같은 작업을 하지 않는다.
+
+## 2026-12-24 14:38 KST 카드 이름 점선 제거(Claude 스레드, 커밋하지 않음)
+
+- 고친 파일: `RotomScreens.kt`(`drawNameBand` 삭제), `CollectionStore.kt`(촬영 도움말 한 줄), `scripts/evaluate_quality_score.py`(점검 항목 교체), 화면 분석 문서.
+- 검증: Android 단위 테스트, `assembleDebug`, `lintDebug`, 파이썬 테스트 95개 통과.
+- 다음 행동: 노트9에 덮어 설치한다. 사용자가 노트9를 쓰고 있어 기다리는 중이다(미검증).
+
+## 2026-12-24 14:39 KST 로토무 목소리를 더 어리고 밝게(Claude 스레드, 커밋하지 않음)
+
+- 사용자 요청: "지금 로토무 목소리 기준으로 좀더 어리게 좀더 밝게".
+- 변경: `RotomTtsVoice.kt` 음높이 1.14→1.30, 빠르기 1.06→1.10, 2kHz 위 +3dB 보정(`Brightness`) 복원. 음성은 남성 `koc` 그대로. `RotomTtsVoiceTest.kt` 값 맞춤.
+- 검증: 단위 테스트·`lintDebug`·`assembleDebug` 성공. Note9에 `adb install -r`. 소리는 내지 않았고 음량·블루투스는 건드리지 않음. 실제 청취는 사용자 확인 대기.
+- 되돌리기: 두 상수를 1.14·1.06으로, `BRIGHTNESS_MILLIBEL`을 0으로.
+- 2026-12-24 14:39: 252번 이후 Animon 717종도 영어판으로 보여 교체 대상이다. 근거는 RESEARCH_LOG의 "Animon 음원의 언어 표본 검사"에 있다.
+- 2026-12-24 14:39: 코드 PR은 https://github.com/atozwizard/poketdogam/pull/5 (초안)이다.
