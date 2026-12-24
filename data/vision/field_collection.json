@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "collection": "open_licensed_user_photography_candidates",
-  "created_at": "2026-12-17T07:57:59+00:00",
-  "reviewed_at": "2026-12-17T07:58:24+00:00",
+  "created_at": "2026-12-18T01:39:53+00:00",
+  "reviewed_at": "2026-12-24T03:35:12+00:00",
   "status": "field_pilot_ready_not_generation_wide",
   "downloaded_candidate_count": 287,
   "benchmark_eligible_count": 237,
-  "rejected_visual_or_privacy_count": 49,
-  "license_unverified_count": 1,
+  "rejected_visual_or_privacy_count": 50,
+  "license_unverified_count": 0,
   "covered_species_count": 162,
   "covered_creator_count": 32,
   "species_sample_counts": {

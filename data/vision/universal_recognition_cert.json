@@ -65,7 +65,7 @@
     "popular_core_field_covered": 119,
     "pending_review_count": 0,
     "benchmark_path": "data/vision/field_benchmark.json",
-    "fused_species_recall_at_3": 0.0632,
+    "fused_species_recall_at_3": 0.0675,
     "physical_loo_benchmark_path": "data/vision/field_benchmark_physical_loo.json",
     "physical_loo_fused_species_recall_at_3": 0.3604,
     "physical_loo_visual_species_recall_at_3": 0.335,

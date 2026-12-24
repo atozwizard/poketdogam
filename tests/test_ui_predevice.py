@@ -325,9 +325,13 @@ class PreDeviceUITest(unittest.TestCase):
         self.assertIn("scanInFlight", android)
         self.assertIn("SCAN_TIMEOUT_MS", android)
         self.assertIn("AtomicBoolean", android)
-        self.assertIn("이름으로 찾아 내 도감에 등록", android)
-        self.assertIn("name_search_input", android)
-        self.assertIn("repository.match(query, limit = 5)", android)
+        screens = (
+            PROJECT_ROOT
+            / "android/app/src/main/java/com/twentyflags/poketdogam/RotomScreens.kt"
+        ).read_text(encoding="utf-8")
+        self.assertIn("이름으로 찾기", screens)
+        self.assertIn("name_search_input", screens)
+        self.assertIn("repository.match(text, limit = 5)", android)
 
         matcher = (
             PROJECT_ROOT

@@ -37,6 +37,7 @@ from scripts.benchmark_visual_recognition import (
     _rank,
 )
 from scripts.build_visual_index import _download_references, _reference_records
+from scripts.recognition_db import default_recognition_db
 
 
 SPECIES_TARGET = 1025
@@ -566,7 +567,7 @@ def _percentile(values: list[float], fraction: float) -> float:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--db-path", default="data/dex.sqlite")
+    parser.add_argument("--db-path", default=default_recognition_db())
     parser.add_argument("--cache-dir", default="data/raw/pokeapi")
     parser.add_argument(
         "--model-path",

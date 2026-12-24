@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 DEST_NAME="poketdogam-phone"
-APK_REL="android/app/build/outputs/apk/debug/app-debug.apk"
+APK_REL="android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk"
 
 volume=""
 for candidate in /Volumes/*; do

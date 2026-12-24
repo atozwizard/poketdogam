@@ -25,6 +25,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from app.vision.visual_matcher import MODEL_ID
 from scripts.build_local_dex.normalize_dex import form_uuid
 from scripts.build_local_dex.normalize_pokeapi import _form_name, _url_resource_id
+from scripts.recognition_db import default_recognition_db
 
 
 MODEL_SHA256 = "bbbb4c51a55a53905af1daec995ca1aae355046f8839bb8c9f5ce9271394bc40"
@@ -63,6 +64,7 @@ def build_visual_index(
         db_path,
         output_path,
         generation=generation if generation is not None else 0,
+        source_records=references,
     )
 
     species_count = len({int(row["pokemon_id"]) for row in embedding_rows})
@@ -409,46 +411,69 @@ def _persist_embeddings(
         conn.commit()
 
 
-def _export_android_index(db_path: Path, output_path: Path, *, generation: int) -> None:
-    with closing(sqlite3.connect(db_path)) as conn:
-        conn.row_factory = sqlite3.Row
-        if generation == 0:
-            rows = conn.execute(
-                """
-                select
-                    v.form_id,
-                    f.pokemon_id,
-                    v.dimension,
-                    v.embedding_blob
-                from visual_reference_embeddings v
-                join pokemon_forms f on f.form_id = v.form_id
-                where v.model_id = ?
-                order by f.pokemon_id, f.form_name, v.reference_id
-                """,
-                (MODEL_ID,),
-            ).fetchall()
-            scope = "all_generations_all_forms"
+def _original_source_ranks(records: list[dict[str, object]]) -> dict[str, int]:
+    """변형하지 않은 원본 그림의 해시마다 고르는 순서(작을수록 먼저)를 돌려준다.
+
+    실물 사진 63장으로 비교했을 때 HOME 그림이 공식 그림이나 게임 스프라이트보다
+    정답이 많았다(2026-12-24 실험). 그래서 HOME, 공식 그림, 스프라이트 순으로 고른다.
+    `aug0`은 `_sprite_variants`가 만드는 첫 그림, 곧 변형 전 원본을 뜻한다.
+    """
+    ranks: dict[str, int] = {}
+    for record in records:
+        url = str(record["source_url"])
+        if "/other/home/" in url:
+            rank = 0
+        elif "/other/official-artwork/" in url:
+            rank = 1
         else:
-            rows = conn.execute(
-                """
-                select
-                    v.form_id,
-                    f.pokemon_id,
-                    v.dimension,
-                    v.embedding_blob
-                from visual_reference_embeddings v
-                join pokemon_forms f on f.form_id = v.form_id
-                where v.model_id = ? and v.generation_scope = ?
-                order by f.pokemon_id, f.form_name, v.reference_id
-                """,
-                (MODEL_ID, generation),
-            ).fetchall()
-            scope = f"generation_{generation}_all_forms"
-    # Collapse to one embedding per form for Android payload size (best = first/clean sprite).
-    unique_forms: dict[str, sqlite3.Row] = {}
+            rank = 2
+        ranks[_sha256_text(f"{url}:aug0")] = rank
+    return ranks
+
+
+def _export_android_index(
+    db_path: Path,
+    output_path: Path,
+    *,
+    generation: int,
+    source_records: list[dict[str, object]],
+) -> None:
+    """폼마다 원본 그림의 특징 하나를 골라 앱용 JSON으로 저장한다. DB는 읽기만 한다.
+
+    reference_id는 해시라서 그 순서로 고르면 포켓몬이 아주 작은 변형 그림이 섞인다.
+    원본 그림의 해시와 맞는 행만 쓰므로 실물 시험 사진의 특징도 들어가지 않는다.
+    원본 그림이 하나도 없는 폼이 있으면 ValueError를 낸다.
+    """
+    ranks = _original_source_ranks(source_records)
+    query = """
+        select v.form_id, f.pokemon_id, v.dimension, v.embedding_blob, v.source_url_sha256
+        from visual_reference_embeddings v
+        join pokemon_forms f on f.form_id = v.form_id
+        where v.model_id = ?
+          and v.reference_kind = 'temporary_source_to_derived_embedding'
+    """
+    parameters: list[object] = [MODEL_ID]
+    scope = "all_generations_all_forms"
+    if generation != 0:
+        query += " and v.generation_scope = ?"
+        parameters.append(generation)
+        scope = f"generation_{generation}_all_forms"
+    query += " order by f.pokemon_id, f.form_name, v.reference_id"
+    with closing(sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(query, parameters).fetchall()
+
+    best: dict[str, tuple[int, sqlite3.Row] | None] = {}
     for row in rows:
-        unique_forms.setdefault(str(row["form_id"]), row)
-    collapsed = list(unique_forms.values())
+        form_id = str(row["form_id"])
+        current = best.setdefault(form_id, None)
+        rank = ranks.get(str(row["source_url_sha256"]))
+        if rank is not None and (current is None or rank < current[0]):
+            best[form_id] = (rank, row)
+    missing = [form_id for form_id, chosen in best.items() if chosen is None]
+    if missing:
+        raise ValueError(f"original reference missing for {len(missing)} forms: {missing[:3]}")
+    collapsed = [chosen[1] for chosen in best.values() if chosen is not None]
     payload = {
         "schema_version": 1,
         "model_id": MODEL_ID,
@@ -467,6 +492,22 @@ def _export_android_index(db_path: Path, output_path: Path, *, generation: int) 
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def export_existing_index(
+    *,
+    db_path: Path,
+    cache_dir: Path,
+    output_path: Path,
+    generation: int,
+) -> None:
+    """그림을 내려받거나 DB를 고치지 않고, DB에 있는 특징으로 앱용 JSON만 다시 만든다."""
+    _export_android_index(
+        db_path,
+        output_path,
+        generation=generation,
+        source_records=_reference_records(cache_dir, db_path, generation=generation),
+    )
 
 
 def _preferred_sprite_url(pokemon: dict[str, object]) -> str:
@@ -525,7 +566,7 @@ def _roman(value: int) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--db-path", default="data/dex.sqlite")
+    parser.add_argument("--db-path", default=default_recognition_db())
     parser.add_argument("--cache-dir", default="data/raw/pokeapi")
     parser.add_argument("--model-path", default="data/vision/mobilenet_v3_small.tflite")
     parser.add_argument("--output-path", default="data/vision/gen1_visual_index.json")
@@ -533,7 +574,22 @@ def main() -> None:
     parser.add_argument("--all-generations", action="store_true")
     parser.add_argument("--augmentations", type=int, default=4)
     parser.add_argument("--max-workers", type=int, default=10)
+    parser.add_argument(
+        "--export-only",
+        action="store_true",
+        help="DB와 그림은 그대로 두고 1~9세대 앱용 JSON만 output-path 폴더에 다시 만든다",
+    )
     args = parser.parse_args()
+    if args.export_only:
+        output_dir = (PROJECT_ROOT / args.output_path).parent
+        for generation in range(1, 10):
+            export_existing_index(
+                db_path=PROJECT_ROOT / args.db_path,
+                cache_dir=PROJECT_ROOT / args.cache_dir,
+                output_path=output_dir / f"gen{generation}_visual_index.json",
+                generation=generation,
+            )
+        return
     result = build_visual_index(
         db_path=PROJECT_ROOT / args.db_path,
         cache_dir=PROJECT_ROOT / args.cache_dir,

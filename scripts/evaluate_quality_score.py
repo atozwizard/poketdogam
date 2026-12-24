@@ -94,7 +94,7 @@ def evaluate() -> dict[str, object]:
     ocr_tool = (
         PROJECT_ROOT / "app" / "agents" / "pokedex_agent" / "tools" / "tool_ocr_ondevice.py"
     ).read_text(encoding="utf-8")
-    android_main = (
+    android_screens = (
         PROJECT_ROOT
         / "android"
         / "app"
@@ -104,8 +104,10 @@ def evaluate() -> dict[str, object]:
         / "com"
         / "twentyflags"
         / "poketdogam"
-        / "MainActivity.kt"
+        / "RotomScreens.kt"
     ).read_text(encoding="utf-8")
+    # 촬영 화면에는 글자 없이 점선 띠만 그린다. 함수가 있는지가 아니라 촬영 틀이 실제로 그리는지 본다.
+    scan_frame = android_screens.partition("private fun ScanFrame(")[2].partition("\n}\n")[0]
     ui_checks = {
         "live_camera_in_lens": 'id="cameraPreview"' in ui,
         "explicit_capture_button": 'id="captureButton"' in ui,
@@ -119,7 +121,7 @@ def evaluate() -> dict[str, object]:
         "mobile_touch_target": "min-height: 48px" in styles,
         "card_name_band_guide": 'class="name-band"' in ui and "카드명 영역" in ui,
         "card_name_band_ocr": "name_band" in ocr_tool and "nameBandCropBox" in camera_quality,
-        "android_card_name_band": "카드명 영역" in android_main,
+        "android_card_name_band": "drawNameBand(" in scan_frame,
         "recognition_evidence_separated": (
             'id="productEvidence"' in ui
             and 'id="labEvidence"' in ui
@@ -245,6 +247,8 @@ def evaluate() -> dict[str, object]:
     )
 
     field_species = int(scope["covered_species_count"])
+    # 1세대 인증 기준(151종)에는 1~151번만 센 값을 쓴다. 전 세대 종 수와 섞지 않는다.
+    field_generation_1_species = int(scope["covered_generation_1_species_count"])
     field_creators = int(scope["covered_creator_count"])
     field_samples = int(scope["sample_count"])
     field_requirements = {
@@ -256,7 +260,7 @@ def evaluate() -> dict[str, object]:
     field_accuracy_progress = min(100.0, field_recall / 0.90 * 100.0)
     field_coverage_progress = (
         min(
-            field_species / field_requirements["species"],
+            field_generation_1_species / field_requirements["species"],
             field_creators / field_requirements["creators"],
             field_samples / field_requirements["samples"],
         )
@@ -269,7 +273,7 @@ def evaluate() -> dict[str, object]:
     wild_accuracy_certified = (
         field_recognition_score >= WILD_ACCURACY_TARGET
         and field_recall >= field_requirements["top3_recall"]
-        and field_species >= field_requirements["species"]
+        and field_generation_1_species >= field_requirements["species"]
         and field_creators >= field_requirements["creators"]
         and field_samples >= field_requirements["samples"]
         and bool(field.get("generation_wide_90_percent_claimable"))
@@ -344,7 +348,7 @@ def evaluate() -> dict[str, object]:
             "coverage_gap": {
                 "species": max(
                     0,
-                    field_requirements["species"] - field_species,
+                    field_requirements["species"] - field_generation_1_species,
                 ),
                 "samples": max(
                     0,
@@ -392,6 +396,7 @@ def evaluate() -> dict[str, object]:
             "recognizable_samples": recognizable_samples,
             "evaluated_media_kind_count": evaluated_media_kind_count,
             "field_covered_species": field_species,
+            "field_covered_generation_1_species": field_generation_1_species,
             "field_covered_creators": field_creators,
             "field_eligible_samples": field_samples,
             "field_required": field_requirements,

@@ -25,6 +25,7 @@ from app.vision.visual_matcher import (
     _ranking_similarity,
 )
 from scripts.build_visual_index import _download_references, _reference_records
+from scripts.recognition_db import default_recognition_db
 
 
 SCENARIOS = ("studio", "camera", "partial")
@@ -459,7 +460,7 @@ def _baseline_metrics(items: list[dict[str, object]]) -> dict[str, object]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--db-path", default="data/dex.sqlite")
+    parser.add_argument("--db-path", default=default_recognition_db())
     parser.add_argument("--cache-dir", default="data/raw/pokeapi")
     parser.add_argument("--model-path", default="data/vision/mobilenet_v3_small.tflite")
     parser.add_argument("--output-path", default="data/vision/benchmark.json")

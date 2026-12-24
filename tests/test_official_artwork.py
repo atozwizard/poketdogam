@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -15,17 +16,77 @@ from app.dex.official_artwork import (
 )
 
 
+ARTWORK_BASE_URL = (
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"
+    "other/official-artwork"
+)
+
+
+def write_pokeapi_cache(root: Path) -> None:
+    """피카츄와 이상해꽃(기본·메가)만 담은 작은 PokéAPI 캐시를 만든다.
+
+    실제 캐시(`data/raw/pokeapi`)는 Git에서 제외되므로 새로 내려받은 저장소에는 없다.
+    테스트가 개발 PC의 파일에 의존하지 않도록 같은 폴더 구조와 필드를 여기서 만든다.
+    이미지 파일은 만들지 않고 주소 문자열만 쓴다.
+    """
+    species = {
+        25: ("pikachu", [(25, "pikachu", True)]),
+        3: ("venusaur", [(3, "venusaur", True), (10033, "venusaur-mega", False)]),
+    }
+    for folder in ("pokemon-species", "pokemon", "pokemon-varieties"):
+        (root / folder).mkdir()
+    for pokemon_id, (species_name, varieties) in species.items():
+        payload = {
+            "id": pokemon_id,
+            "name": species_name,
+            "varieties": [
+                {
+                    "is_default": is_default,
+                    "pokemon": {
+                        "name": name,
+                        "url": f"https://pokeapi.co/api/v2/pokemon/{resource_id}/",
+                    },
+                }
+                for resource_id, name, is_default in varieties
+            ],
+        }
+        (root / "pokemon-species" / f"{pokemon_id}.json").write_text(
+            json.dumps(payload), encoding="utf-8"
+        )
+        for resource_id, name, is_default in varieties:
+            folder = "pokemon" if is_default else "pokemon-varieties"
+            artwork = f"{ARTWORK_BASE_URL}/{resource_id}.png"
+            (root / folder / f"{resource_id}.json").write_text(
+                json.dumps(
+                    {
+                        "name": name,
+                        "sprites": {
+                            "other": {"official-artwork": {"front_default": artwork}}
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+
 class OfficialArtworkTests(unittest.TestCase):
+    def setUp(self) -> None:
+        """테스트마다 임시 캐시를 만들고, 끝나면 지운다."""
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.cache_dir = Path(temporary.name)
+        write_pokeapi_cache(self.cache_dir)
+
     def test_pikachu_base_uses_official_artwork(self) -> None:
-        url = official_artwork_url(25, "base")
+        url = official_artwork_url(25, "base", cache_dir=self.cache_dir)
         self.assertIsNotNone(url)
         assert url is not None
         self.assertIn("official-artwork", url)
         self.assertTrue(url.startswith("https://"))
 
     def test_venusaur_mega_differs_from_base(self) -> None:
-        base = official_artwork_url(3, "base")
-        mega = official_artwork_url(3, "mega")
+        base = official_artwork_url(3, "base", cache_dir=self.cache_dir)
+        mega = official_artwork_url(3, "mega", cache_dir=self.cache_dir)
         self.assertIsNotNone(base)
         self.assertIsNotNone(mega)
         self.assertNotEqual(base, mega)
@@ -35,14 +96,14 @@ class OfficialArtworkTests(unittest.TestCase):
         self.assertIsNone(official_artwork_url(25, "base", cache_dir=missing))
 
     def test_cry_url_for_valid_species(self) -> None:
-        self.assertEqual(
-            cry_url_for_pokemon(25),
-            "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/25.ogg",
-        )
-        self.assertEqual(
-            cry_url_for_pokemon(1025),
-            "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/1025.ogg",
-        )
+        # 이 컴퓨터에 가족용 울음소리 묶음이 있어도 결과가 같도록 빈 폴더를 넘긴다.
+        with tempfile.TemporaryDirectory() as tmp:
+            for pokemon_id in (25, 1025):
+                self.assertEqual(
+                    cry_url_for_pokemon(pokemon_id, cries_dir=Path(tmp)),
+                    "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/"
+                    f"pokemon/latest/{pokemon_id}.ogg",
+                )
 
     def test_cry_url_for_out_of_range_returns_none(self) -> None:
         self.assertIsNone(cry_url_for_pokemon(0))

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
@@ -145,20 +146,44 @@ class FieldPhotoCollectionTest(unittest.TestCase):
         self.assertGreaterEqual(count, 91)
 
     def test_field_coverage_gap_export_lists_missing_species(self) -> None:
+        """커밋된 출처 목록만으로 커버리지 부족분을 계산하는지 확인한다.
+
+        원본 매니페스트(`data/raw`)는 Git에서 제외되어 CI에는 없다. 대신 검토를 통과한
+        표본만 담긴 `field_attribution.json`으로 입력을 만든다. 결과는 임시 폴더에 쓴다.
+        저장소의 `field_coverage_gap.json`에 쓰면 원본이 없는 환경에서 테스트를 실행할 때
+        커밋된 집계가 0건으로 덮어써지기 때문이다.
+        """
         from scripts.export_field_coverage_gap import export_gap
 
-        result = export_gap(
-            db_path=PROJECT_ROOT / "data/dex.sqlite",
-            manifest_path=PROJECT_ROOT / "data/raw/field_photos/manifest.json",
-            json_out=PROJECT_ROOT / "data/vision/field_coverage_gap.json",
-            csv_out=PROJECT_ROOT / "data/vision/field_coverage_gap.csv",
+        attribution = json.loads(
+            (PROJECT_ROOT / "data/vision/field_attribution.json").read_text(
+                encoding="utf-8"
+            )
         )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest_path = Path(temp_dir) / "manifest.json"
+            json_out = Path(temp_dir) / "field_coverage_gap.json"
+            manifest_path.write_text(
+                json.dumps(
+                    {
+                        "items": [
+                            {**item, "benchmark_eligible": True}
+                            for item in attribution["items"]
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            result = export_gap(
+                db_path=PROJECT_ROOT / "data/dex.sqlite",
+                manifest_path=manifest_path,
+                json_out=json_out,
+                csv_out=Path(temp_dir) / "field_coverage_gap.csv",
+            )
+            payload = json.loads(json_out.read_text(encoding="utf-8"))
         self.assertGreaterEqual(result["in_game_embedded_species"], 1025)
         self.assertGreaterEqual(result["covered_species"], 28)
         self.assertLess(result["covered_species"], 1025)
-        payload = json.loads(
-            (PROJECT_ROOT / "data/vision/field_coverage_gap.json").read_text(encoding="utf-8")
-        )
         self.assertEqual(payload["targets"]["species"], 1025)
         self.assertGreaterEqual(payload["current"]["in_game_embedded_species"], 1025)
         self.assertIn("plush", payload["current"]["object_kind_counts"])

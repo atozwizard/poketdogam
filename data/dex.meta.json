@@ -58,8 +58,8 @@
       "size_bytes": 32763904
     },
     "gen1_visual_index.json": {
-      "sha256": "a0b502856d502f146da852734f88219c67a86f96644efb5402f2d00ce05c84f9",
-      "size_bytes": 1671340
+      "sha256": "010f1acdbece83c17f36b2aaae0b6d13c1e11c4bc54c9496a27a1c78f815cbad",
+      "size_bytes": 1325938
     },
     "mobilenet_v3_small.tflite": {
       "sha256": "bbbb4c51a55a53905af1daec995ca1aae355046f8839bb8c9f5ce9271394bc40",

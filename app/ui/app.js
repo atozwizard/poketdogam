@@ -1328,7 +1328,7 @@ function speakWithBrowserSynthesis(data) {
 
   const utterance = new SpeechSynthesisUtterance(data.preview_text);
   utterance.lang = "ko-KR";
-  utterance.pitch = Number(data.pitch) || 1.1;
+  utterance.pitch = Number(data.pitch) || 0.9;
   utterance.rate = Number(data.speed) || 1.0;
   utterance.volume = 0.92;
   const voice = pickKoreanVoice();
@@ -1372,7 +1372,7 @@ async function playSpeechPreview(data) {
       body: JSON.stringify({
         text: data.preview_text,
         style: data.style || appState.voiceStyle,
-        pitch: Number(data.pitch) || 1.16,
+        pitch: Number(data.pitch) || 0.9,
         speed: Number(data.speed) || 1.05,
       }),
     });
@@ -1514,8 +1514,12 @@ function stopVoice() {
 
 function pickKoreanVoice() {
   const voices = window.speechSynthesis.getVoices();
+  const korean = voices.filter((voice) => voice.lang?.toLowerCase().startsWith("ko"));
+  const male = korean.find((voice) => /male|남성|man/i.test(voice.name) && !/female|여성|woman/i.test(voice.name));
   return (
-    voices.find((voice) => voice.lang?.toLowerCase().startsWith("ko")) ||
+    male ||
+    korean.find((voice) => !/female|여성|woman/i.test(voice.name)) ||
+    korean[0] ||
     voices.find((voice) => voice.lang?.toLowerCase().startsWith("en")) ||
     null
   );

@@ -62,9 +62,11 @@ class QualityEvidenceTest(unittest.TestCase):
             evidence["product_open_search_top3_recall"],
             evidence["generation_aided_lab_top3_recall"],
         )
+        # data/vision/field_benchmark.json(2026-12-24 실측, 237장 중 16장 적중)의 값이다.
+        # 커밋된 data/dex.sqlite로 측정했다. 다시 측정했을 때만 새 결과에 맞춰 바꾼다.
         self.assertEqual(
             evidence["field_pilot_top3_recall"],
-            0.0989,
+            0.0675,
         )
         self.assertFalse(result["product_open_search_certification"]["certified"])
         self.assertFalse(result["wild_accuracy_certification"]["certified"])

@@ -565,12 +565,15 @@ def _summarize(
         by_creator[str(case["creator_key"])].append(case)
 
     aggregate = _metrics(cases)
-    species_count = len({int(case["expected_pokemon_id"]) for case in cases})
+    species_ids = {int(case["expected_pokemon_id"]) for case in cases}
+    species_count = len(species_ids)
+    # 사진은 전 세대에서 모으므로 1세대 기준은 1~151번만 세어 비교한다.
+    generation_1_species_count = sum(1 <= species_id <= 151 for species_id in species_ids)
     creator_count = len(by_creator)
     sample_target_met = float(aggregate["fused_species_recall_at_3"]) >= TARGET_RECALL_AT_3
     generation_wide_claimable = (
         sample_target_met
-        and species_count == 151
+        and generation_1_species_count == 151
         and creator_count >= 30
         and len(cases) >= 453
     )
@@ -624,6 +627,7 @@ def _summarize(
         "scope": {
             "sample_count": len(cases),
             "covered_species_count": species_count,
+            "covered_generation_1_species_count": generation_1_species_count,
             "covered_creator_count": creator_count,
             "generation_1_species_target": 151,
             "raw_media_committed": False,

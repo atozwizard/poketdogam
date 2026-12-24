@@ -16,6 +16,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.vision.visual_matcher import MODEL_ID, VisualDexMatcher
+from scripts.recognition_db import default_recognition_db
 
 
 TARGET_RECALL_AT_3 = 0.90
@@ -260,7 +261,7 @@ def _utc_timestamp() -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--db-path", default="data/dex.sqlite")
+    parser.add_argument("--db-path", default=default_recognition_db())
     parser.add_argument("--model-path", default="data/vision/mobilenet_v3_small.tflite")
     parser.add_argument(
         "--manifest-path",

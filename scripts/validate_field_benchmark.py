@@ -7,6 +7,8 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 TARGET_RECALL_AT_3 = 0.90
+# 전국도감에 있는 종의 수. 사진은 전 세대에서 모으고, 1세대 기준은 1~151번만 따로 센다.
+NATIONAL_DEX_SPECIES = 1025
 GENERATION_WIDE_MINIMUM = {
     "species": 151,
     "creators": 30,
@@ -34,8 +36,17 @@ def validate_field_benchmark(
         raise ValueError("field collection must not commit raw media")
     if int(collection.get("license_unverified_count", -1)) != 0:
         raise ValueError("every eligible field sample must have a verified license")
-    if int(collection.get("covered_species_count", 0)) > 151:
-        raise ValueError("Generation 1 field collection cannot exceed 151 species")
+    species_counts = _object(
+        collection.get("species_sample_counts"),
+        "collection species_sample_counts",
+    )
+    species_ids = {int(species_id) for species_id in species_counts}
+    if not species_ids <= set(range(1, NATIONAL_DEX_SPECIES + 1)):
+        raise ValueError("field collection contains a species outside the national dex")
+    if len(species_ids) != int(collection.get("covered_species_count", 0)):
+        raise ValueError("field collection species count does not match its samples")
+    if sum(int(count) for count in species_counts.values()) != eligible_count:
+        raise ValueError("field collection sample counts do not match eligible count")
 
     attribution_items = attribution.get("items")
     if not isinstance(attribution_items, list):
@@ -73,6 +84,11 @@ def validate_field_benchmark(
     )
     if int(scope.get("sample_count", 0)) != eligible_count:
         raise ValueError("field benchmark sample count does not match collection")
+    if int(scope.get("covered_species_count", 0)) != len(species_ids):
+        raise ValueError("field benchmark species count does not match collection")
+    generation_1_species = sum(species_id <= 151 for species_id in species_ids)
+    if int(scope.get("covered_generation_1_species_count", -1)) != generation_1_species:
+        raise ValueError("field benchmark Generation 1 species count does not match collection")
     if scope.get("raw_media_committed") is not False:
         raise ValueError("field benchmark must not commit raw media")
     if scope.get("license_verified_for_every_sample") is not True:
@@ -94,8 +110,7 @@ def validate_field_benchmark(
         raise ValueError("field benchmark sample target flag is inconsistent")
     expected_claimable = (
         sample_target_met
-        and int(scope.get("covered_species_count", 0))
-        >= GENERATION_WIDE_MINIMUM["species"]
+        and generation_1_species >= GENERATION_WIDE_MINIMUM["species"]
         and int(scope.get("covered_creator_count", 0))
         >= GENERATION_WIDE_MINIMUM["creators"]
         and int(scope.get("sample_count", 0))
