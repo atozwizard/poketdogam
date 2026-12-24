@@ -21,6 +21,7 @@ Local audio packs (optional, not committed as binaries):
 - or the same paths under the app `filesDir` after on-device install/download.
 
 울음소리는 일본·한국 애니에서 쓰는 소리를 개인용 팩에 넣었을 때만 재생한다.
+구할 수 있으면 한국 애니판을 먼저 넣고, 없으면 일본판을 넣는다. 영어판은 쓰지 않는 것이 목표다.
 가족용 앱에서는 애니에서 울음소리를 추출해 `data/local_audio/cries/`에 넣는 것을 권장한다.
 게임의 기계음 울음소리로 대신 재생하지 않는다. 오디오 파일은 이 저장소에 올리지 않는다.
 
@@ -41,7 +42,7 @@ APIs, and product-license assets are not included.
 Prerequisites: Android SDK Platform 37.0, Build Tools 36.0.0+, JDK 17+, `python3`
 (standard library only), and the committed Gradle wrapper.
 
-APK에는 앱이 조회하는 표만 담은 작은 도감 DB(`scripts/build_android_dex.py`)가 들어간다.
+APK에는 앱이 조회하는 표만 담은 작은 도감 DB(`scripts/build_android_dex.py`)가 들어간다. 습성, 사는 곳 같은 도감 글은 `data/dex_lore.tsv`에서 읽어 이 DB에 넣는다.
 APK는 ABI별로 나뉜다. 노트9에는 `app-arm64-v8a-debug.apk`를 설치한다.
 32비트 전용 기기용 APK는 만들지 않는다.
 
