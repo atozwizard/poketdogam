@@ -1,16 +1,17 @@
-# Note 9 온디바이스 GGUF (미커밋)
+# 로토무 대화 모델
 
-이 디렉터리와 기기 `filesDir/local_models/` 에는 `Qwen3-0.6B` / `Qwen2.5-0.5B` 등
-GGUF를 **다운로드해 둘 자리**만 둔다. 수백 MB 가중치는 Git에 넣지 않는다.
+모델 파일은 Git에 넣지 않는다. 앱이 직접 내려받아 `filesDir/local_models/`에 보관한다.
 
-## 권장 로드 순서
+## 사용 방법
 
-1. Wi‑Fi에서 Hugging Face 등에서 `Q4_K_M` GGUF를 받아 `android/local_models/` 또는
-   앱 `filesDir/local_models/` 에 저장한다.
-2. Termux에서 `llama.cpp` 서버를 띄운다. 예: `llama-server -m … -c 2048 --port 8080`
-3. 앱에서 **로컬 LLM (Termux HTTP)** 스위치를 켠다.
-   기본 엔드포인트는 `http://127.0.0.1:8080/completion` 이다.
-   SharedPreferences `local_llm_endpoint` 또는 환경변수 `ROTOM_LOCAL_LLM_URL` 로 바꿀 수 있다.
-4. 서버가 없거나 실패하면 앱은 `buildNarration` 템플릿 + Android TTS로 폴백한다.
+1. 앱에서 로토무 메뉴의 어른 메뉴를 열고 **대화 모델 받기**를 누른다. 약 950MB이므로 Wi-Fi를 사용한다.
+2. 앱이 파일 크기와 SHA-256을 확인한다. 끊기면 다음에 이어서 받는다.
+3. 포켓몬 화면에서 로토무와 대화한다. 대화 창을 닫으면 모델이 꺼진다.
 
-상세 근거는 `docs/specs/온디바이스_무료티어_계획.md` 부록 A·A.4를 본다.
+모델이 없어도 진화, 약점, 타입 질문에는 도감 자료로 답한다.
+
+## 구성
+
+- 모델: Kanana 2-o 1.3B Q4_K_M. 주소와 해시는 `RotomModelStore.kt`에 있다. 가족 밖에 배포하기 전에 Kanana 라이선스를 확인한다.
+- 실행 프로그램: llama.cpp b13680 안드로이드 배포 파일. 디버그 정보만 `scripts/strip_llama_android.py`로 뺐다.
+- 측정값과 선택 이유: `docs/agent/RESEARCH_LOG.md`의 R-20261224-004

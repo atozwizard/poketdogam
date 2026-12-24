@@ -75,6 +75,9 @@ object RotomShortChat {
         return "찌릿! ${name} 타입은 ${types}야-로!"
     }
 
+    /** 타입 식별자 목록을 한국어 이름으로 이어 붙인다. */
+    internal fun typeNames(types: List<String>): String = types.joinToString(", ") { typeLabel(it) }
+
     private fun typeLabel(raw: String): String = TYPE_LABELS[raw] ?: raw
 
     private fun formatMultiplier(value: Double): String =
@@ -88,7 +91,7 @@ object RotomShortChat {
     }
 
     private val EVOLUTION_PATTERN = Regex("진화|evol", RegexOption.IGNORE_CASE)
-    private val WEAKNESS_PATTERN = Regex("약점|약하|불리|상성|weak", RegexOption.IGNORE_CASE)
+    private val WEAKNESS_PATTERN = Regex("약점|약하|약해|불리|상성|weak", RegexOption.IGNORE_CASE)
     private val TYPE_PATTERN = Regex("타입|type", RegexOption.IGNORE_CASE)
 
     private val TYPE_LABELS = mapOf(

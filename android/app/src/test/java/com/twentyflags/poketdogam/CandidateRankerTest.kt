@@ -15,6 +15,20 @@ class CandidateRankerTest {
     }
 
     @Test
+    fun equalOcrScoresKeepLongerNameOrderFromMatch() {
+        val mewtwo = candidate("mewtwo", "base", 0.9).copy(pokemonId = 150, nameKo = "뮤츠")
+        val mew = candidate("mew", "base", 0.9).copy(pokemonId = 151, nameKo = "뮤")
+        val charizard = candidate("charizard", "base", 0.9).copy(pokemonId = 6, nameKo = "리자몽")
+        val shorterLowerNumber = candidate("shorter", "base", 0.9).copy(pokemonId = 1)
+
+        assertEquals("mewtwo", CandidateRanker.fuse(listOf(mewtwo, mew), emptyList()).first().formId)
+        assertEquals(
+            "charizard",
+            CandidateRanker.fuse(listOf(charizard, shorterLowerNumber), emptyList()).first().formId,
+        )
+    }
+
+    @Test
     fun strongVisualEvidenceCanBeatWeakOcr() {
         val wrong = candidate("wrong", "base", 0.6)
         val visual = candidate("visual", "base", 0.95).copy(

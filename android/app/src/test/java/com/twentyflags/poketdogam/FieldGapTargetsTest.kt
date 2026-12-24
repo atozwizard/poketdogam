@@ -31,4 +31,32 @@ class FieldGapTargetsTest {
         )
         assertTrue(OfficialArtwork.LOAD_FAIL_MESSAGE.contains("-로"))
     }
+
+    @Test
+    fun formArtworkUrlChangesWithAlolaGalarAndGmax() {
+        assertEquals(
+            "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/52.png",
+            OfficialArtwork.urlFor(52, "base"),
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10107.png",
+            OfficialArtwork.urlFor(52, "alola"),
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10161.png",
+            OfficialArtwork.urlFor(52, "galar"),
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10200.png",
+            OfficialArtwork.urlFor(52, "gmax"),
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10199.png",
+            OfficialArtwork.urlFor(25, "gmax"),
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10099.png",
+            OfficialArtwork.urlFor(25, "alola-cap"),
+        )
+    }
 }

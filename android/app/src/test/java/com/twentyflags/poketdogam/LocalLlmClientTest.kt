@@ -56,14 +56,6 @@ class LocalLlmClientTest {
         assertEquals(buildNarration(detail), client.narrate(detail))
     }
 
-    @Test
-    fun pokeApiCryUrlMatchesWebConvention() {
-        assertEquals(
-            "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/25.ogg",
-            LocalAudioPlayer.pokeApiCryUrl(25),
-        )
-    }
-
     private fun sampleDetail() = DexDetail(
         formId = "25:base",
         pokemonId = 25,

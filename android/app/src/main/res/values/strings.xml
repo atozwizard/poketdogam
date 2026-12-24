@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">포켓도감 PoC</string>
-    <string name="name_register_hint">이름으로 찾아 내 도감에 등록</string>
-    <string name="field_contrib_hint">현장 사진 학습 기여는 data/raw/field_contributions/inbox/ 와 docs/logs/2026-12-16.md 절차를 따릅니다.</string>
 </resources>

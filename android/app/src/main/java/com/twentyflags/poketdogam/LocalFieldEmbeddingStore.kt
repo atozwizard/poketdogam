@@ -126,6 +126,14 @@ class LocalFieldEmbeddingStore(
         }.getOrNull()
     }
 
+    /** 사진을 지울 때 그 사진으로 배운 인식 정보도 함께 지운다. */
+    fun removeCreatedAt(pokemonId: Int, createdAt: Long) {
+        val records = loadAll()
+        val next = records.filterNot { it.pokemonId == pokemonId && it.createdAt == createdAt }
+        if (next.size == records.size) return
+        runCatching { storeFile().writeText(LocalFieldEmbeddingCodec.toJsonArray(next), Charsets.UTF_8) }
+    }
+
     companion object {
         const val STORE_RELATIVE: String = "field_contributions/local_embeddings.json"
     }

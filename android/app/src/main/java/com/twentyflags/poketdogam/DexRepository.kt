@@ -7,7 +7,6 @@ import java.io.FileOutputStream
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.text.Normalizer
 import org.json.JSONObject
 
 data class DexCandidate(
@@ -33,6 +32,16 @@ data class EvolutionSummary(
     val triggerValue: String?,
 )
 
+/** 한 종의 다른 모습. 검색은 종마다 한 줄이어도 상세 화면에서 이 목록을 보여 준다. */
+data class FormSummary(
+    val formId: String,
+    val formName: String,
+    val types: List<String>,
+    val heightM: Double?,
+    val weightKg: Double?,
+    val stats: Map<String, Int> = emptyMap(),
+)
+
 data class DexDetail(
     val formId: String,
     val pokemonId: Int,
@@ -45,6 +54,9 @@ data class DexDetail(
     val stats: Map<String, Int>,
     val weaknesses: List<TypeMatchup>,
     val evolutions: List<EvolutionSummary>,
+    val heightM: Double? = null,
+    val weightKg: Double? = null,
+    val forms: List<FormSummary> = emptyList(),
 )
 
 class DexRepository(private val context: Context) {
@@ -126,6 +138,119 @@ class DexRepository(private val context: Context) {
         }
     }
 
+    /** 이름 별칭마다 해당하는 모습(form) 목록. 기본 모습이 앞에 온다. */
+    private val formsByAlias: Map<String, List<String>> by lazy {
+        val sql = """
+            select a.alias_norm, a.form_id
+            from name_aliases a
+            join pokemon_forms f on f.form_id = a.form_id
+            order by case when f.form_name = 'base' then 0 else 1 end, f.pokemon_id, f.form_id
+        """.trimIndent()
+        database.rawQuery(sql, null).use { cursor ->
+            buildMap<String, MutableSet<String>> {
+                while (cursor.moveToNext()) {
+                    getOrPut(cursor.getString(0)) { linkedSetOf() } += cursor.getString(1)
+                }
+            }.mapValues { it.value.toList() }
+        }
+    }
+
+    /**
+     * 카드 사진에서 읽은 글자로 후보를 찾는다. 한 글자를 잘못 읽은 이름도 후보에 넣는다.
+     * 분명히 읽은 이름만 여러 모습을 보여 주고, 덜 확실한 이름은 기본 모습 하나만 보여 준다.
+     */
+    fun matchCard(rawText: String, limit: Int = 5): List<DexCandidate> =
+        CardNameFinder.find(CardText.withoutEvolutionNote(rawText), formsByAlias.keys)
+            .flatMap { hit ->
+                val forms = formsByAlias.getValue(hit.alias)
+                (if (hit.confidence >= 0.9) forms else forms.take(1)).map { it to hit.confidence }
+            }
+            .distinctBy { it.first }
+            .take(limit)
+            .mapNotNull { (formId, confidence) ->
+                candidate(formId, confidence)?.copy(
+                    ocrConfidence = confidence,
+                    visualConfidence = null,
+                    evidence = listOf("OCR"),
+                )
+            }
+
+    /** 앱을 켤 때 도감 파일을 미리 확인하고 연다. IO 스레드에서 호출한다. */
+    fun warmUp() {
+        database.version
+    }
+
+    /**
+     * 이름의 일부만 적어도 찾는다. 종마다 기본 모습 하나만 보여 준다.
+     * 피카츄처럼 모습이 많은 종을 이름만으로 찾으면 예전에는 같은 번호가 여러 줄 나왔다.
+     * 입력: 사용자가 적은 이름. 출력: 기본 모습 후보. limit는 종 개수다.
+     */
+    fun searchByName(rawText: String, limit: Int = 30): List<DexCandidate> {
+        val query = normalize(rawText)
+        if (query.isBlank()) return emptyList()
+        val sql = """
+            select f.form_id, f.pokemon_id, s.name_ko, f.form_name, f.type1, f.type2
+            from pokemon_forms f
+            join pokemon_species s on s.pokemon_id = f.pokemon_id
+            where f.pokemon_id between 1 and 1025
+                and f.form_name = 'base'
+                and (instr(s.name_ko, ?) > 0 or instr(lower(s.name_en), ?) > 0)
+            order by case when instr(s.name_ko, ?) = 1 or instr(lower(s.name_en), ?) = 1 then 0 else 1 end,
+                f.pokemon_id, f.form_id
+            limit ?
+        """.trimIndent()
+        val args = arrayOf(query, query, query, query, limit.toString())
+        return database.rawQuery(sql, args).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    add(
+                        DexCandidate(
+                            formId = cursor.getString(0),
+                            pokemonId = cursor.getInt(1),
+                            nameKo = cursor.getString(2),
+                            formName = cursor.getString(3),
+                            types = listOfNotNull(cursor.getString(4), cursor.getString(5)),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    /** 한 세대의 포켓몬을 번호 순서로 돌려준다. 기본 모습이 없으면 첫 번째 모습을 쓴다. */
+    fun speciesOf(generation: Int): List<SpeciesSummary> {
+        val sql = """
+            select f.pokemon_id, f.form_id, s.name_ko, f.type1
+            from pokemon_forms f
+            join pokemon_species s on s.pokemon_id = f.pokemon_id
+            where s.generation = ? and f.pokemon_id between 1 and 1025
+            order by f.pokemon_id, case when f.form_name = 'base' then 0 else 1 end, f.form_id
+        """.trimIndent()
+        return database.rawQuery(sql, arrayOf(generation.toString())).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    add(
+                        SpeciesSummary(
+                            pokemonId = cursor.getInt(0),
+                            formId = cursor.getString(1),
+                            nameKo = cursor.getString(2),
+                            type = cursor.getString(3),
+                        ),
+                    )
+                }
+            }
+        }.distinctBy { it.pokemonId }
+    }
+
+    /** 전국도감 번호의 기본 모습을 후보로 만든다. */
+    fun baseCandidate(pokemonId: Int, visualConfidence: Double): DexCandidate? {
+        val formId = database.rawQuery(
+            "select form_id from pokemon_forms where pokemon_id = ? and form_name = 'base' limit 1",
+            arrayOf(pokemonId.toString()),
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        return formId?.let { candidate(it, visualConfidence) }
+    }
+
     fun candidate(formId: String, visualConfidence: Double): DexCandidate? {
         val sql = """
             select f.form_id, f.pokemon_id, s.name_ko, f.form_name, f.type1, f.type2
@@ -160,7 +285,7 @@ class DexRepository(private val context: Context) {
         val sql = """
             select f.form_id, f.pokemon_id, s.name_ko, s.name_en, f.form_name, f.type1, f.type2,
                 s.generation, f.record_status, st.hp, st.attack, st.defense, st.sp_attack,
-                st.sp_defense, st.speed, st.bst
+                st.sp_defense, st.speed, st.bst, f.height_m, f.weight_kg
             from pokemon_forms f
             join pokemon_species s on s.pokemon_id = f.pokemon_id
             left join pokemon_stats st on st.form_id = f.form_id
@@ -169,9 +294,10 @@ class DexRepository(private val context: Context) {
         return database.rawQuery(sql, arrayOf(formId)).use { cursor ->
             if (!cursor.moveToFirst()) return@use null
             val types = listOfNotNull(cursor.getString(5), cursor.getString(6))
+            val pokemonId = cursor.getInt(1)
             DexDetail(
                 formId = cursor.getString(0),
-                pokemonId = cursor.getInt(1),
+                pokemonId = pokemonId,
                 nameKo = cursor.getString(2),
                 nameEn = cursor.getString(3),
                 formName = cursor.getString(4),
@@ -189,7 +315,50 @@ class DexRepository(private val context: Context) {
                 ),
                 weaknesses = typeMatchups(types).filter { it.multiplier > 1.0 },
                 evolutions = evolutions(formId),
+                heightM = if (cursor.isNull(16)) null else cursor.getDouble(16),
+                weightKg = if (cursor.isNull(17)) null else cursor.getDouble(17),
+                forms = formsOf(pokemonId),
             )
+        }
+    }
+
+    /** 한 종의 모습을 기본 모습부터 돌려준다. 도감 상세에서 거다이맥스·지역 모습을 보여 줄 때 쓴다. */
+    fun formsOf(pokemonId: Int): List<FormSummary> {
+        val sql = """
+            select f.form_id, f.form_name, f.type1, f.type2, f.height_m, f.weight_kg,
+                st.hp, st.attack, st.defense, st.sp_attack, st.sp_defense, st.speed, st.bst
+            from pokemon_forms f
+            left join pokemon_stats st on st.form_id = f.form_id
+            where f.pokemon_id = ?
+            order by case when f.form_name = 'base' then 0 else 1 end, f.form_name
+        """.trimIndent()
+        return database.rawQuery(sql, arrayOf(pokemonId.toString())).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    add(
+                        FormSummary(
+                            formId = cursor.getString(0),
+                            formName = cursor.getString(1),
+                            types = listOfNotNull(cursor.getString(2), cursor.getString(3)),
+                            heightM = if (cursor.isNull(4)) null else cursor.getDouble(4),
+                            weightKg = if (cursor.isNull(5)) null else cursor.getDouble(5),
+                            stats = if (cursor.isNull(6)) {
+                                emptyMap()
+                            } else {
+                                mapOf(
+                                    "HP" to cursor.getInt(6),
+                                    "공격" to cursor.getInt(7),
+                                    "방어" to cursor.getInt(8),
+                                    "특수공격" to cursor.getInt(9),
+                                    "특수방어" to cursor.getInt(10),
+                                    "스피드" to cursor.getInt(11),
+                                    "합계" to cursor.getInt(12),
+                                )
+                            },
+                        ),
+                    )
+                }
+            }
         }
     }
 
@@ -268,8 +437,7 @@ class DexRepository(private val context: Context) {
     }
 
     private fun normalize(value: String): String =
-        Normalizer.normalize(value.lowercase(), Normalizer.Form.NFKC)
-            .replace(Regex("[^0-9a-z가-힣ぁ-んァ-ン一-龯]"), "")
+        CardNameFinder.normalize(value)
 
     private fun String.chunkedWindowCandidates(): List<String> =
         (2..minOf(length, 12))

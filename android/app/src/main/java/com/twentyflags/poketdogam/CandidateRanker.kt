@@ -16,6 +16,9 @@ object CandidateRanker {
             else -> 0.35 to 0.65
         }
         val ocrByForm = ocrCandidates.associateBy { it.formId }
+        // match는 긴 이름을 앞에 둔다. 점수가 같을 때 이 순서를 지켜야 '뮤츠'가 '뮤'보다 앞선다.
+        val ocrOrder = ocrCandidates.map { it.formId }.distinct()
+            .withIndex().associate { (index, formId) -> formId to index }
         val visualByForm = visualCandidates.associateBy { it.formId }
         return (ocrByForm.keys + visualByForm.keys)
             .mapNotNull { formId ->
@@ -40,6 +43,7 @@ object CandidateRanker {
                     .thenByDescending { it.ocrConfidence ?: 0.0 }
                     .thenByDescending { it.visualConfidence ?: 0.0 }
                     .thenBy { it.formName != "base" }
+                    .thenBy { ocrOrder[it.formId] ?: Int.MAX_VALUE }
                     .thenBy { it.pokemonId }
                     .thenBy { it.formId }
             )

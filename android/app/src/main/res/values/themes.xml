@@ -3,8 +3,8 @@
     <style name="Theme.Poketdogam" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#087D84</item>
-        <item name="android:navigationBarColor">#FFF8EA</item>
-        <item name="android:statusBarColor">#D62828</item>
+        <item name="android:navigationBarColor">#CF3A22</item>
+        <item name="android:statusBarColor">#CF3A22</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

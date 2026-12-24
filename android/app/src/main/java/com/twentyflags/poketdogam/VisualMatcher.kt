@@ -3,25 +3,31 @@ package com.twentyflags.poketdogam
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.graphics.Matrix
-import android.util.Base64
+import androidx.core.graphics.applyCanvas
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.imageembedder.ImageEmbedder
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.charset.StandardCharsets
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.math.sqrt
 import kotlin.concurrent.withLock
-import org.json.JSONObject
 
-private data class VisualReference(
+/** 등록한 실물 사진의 특징값. [query]는 보정 자료를 적용한 값이다. */
+private data class LocalReference(
     val formId: String,
-    val embedding: FloatArray,
+    val pokemonId: Int,
+    val query: FloatArray,
+)
+
+/** 사진에서 찾은 닮은 포켓몬과, 포켓몬이 찍힌 사진인지에 대한 판단. */
+data class VisualResult(
+    val candidates: List<DexCandidate>,
+    val looksLikePokemon: Boolean,
 )
 
 class VisualMatcher(
@@ -30,15 +36,14 @@ class VisualMatcher(
     private val localEmbeddingStore: LocalFieldEmbeddingStore = LocalFieldEmbeddingStore(context),
 ) : AutoCloseable {
     private val assetIntegrity = AssetIntegrity(context)
-    private val bundledReferences: List<VisualReference> by lazy { loadBundledReferences() }
-    @Volatile private var localReferences: List<VisualReference> = emptyList()
+    private val adapter: PhotoAdapter by lazy {
+        PhotoAdapter.parse(context.assets.open("photo_adapter.bin").use { it.readBytes() })
+    }
+    // 보정 계산은 무거워서 앱을 켤 때 하지 않고 첫 인식 때 한 번만 한다. null이면 다시 계산한다.
+    @Volatile private var localReferences: List<LocalReference>? = null
     private var embedderInstance: ImageEmbedder? = null
     private val lifecycleLock = ReentrantLock()
     @Volatile private var closeRequested = false
-
-    init {
-        reloadLocalReferences()
-    }
 
     private fun getEmbedder(): ImageEmbedder {
         embedderInstance?.let { return it }
@@ -54,18 +59,21 @@ class VisualMatcher(
         return ImageEmbedder.createFromOptions(context, options).also { embedderInstance = it }
     }
 
-    /**
-     * 디스크에 쌓인 실물 등록 임베딩을 다시 읽어 매칭 후보에 합친다.
-     */
+    /** 등록 사진이 바뀌었음을 알린다. 다음 인식 때 디스크에서 다시 읽는다. */
     fun reloadLocalReferences() {
-        localReferences = localEmbeddingStore.loadAll().map { record ->
-            VisualReference(formId = record.formId, embedding = record.embedding)
-        }
+        localReferences = null
     }
 
+    private fun currentLocalReferences(): List<LocalReference> =
+        localReferences ?: localEmbeddingStore.loadAll().mapNotNull { record ->
+            adapter.center(record.embedding)?.let {
+                LocalReference(record.formId, record.pokemonId, adapter.transform(it))
+            }
+        }.also { localReferences = it }
+
     /**
-     * match와 같은 전처리·임베더로 파일 하나에서 벡터를 뽑는다.
-     * 실물 등록(«네») 직후 로컬 렌즈 보강용.
+     * 사진 전체에서 보정 전 특징값을 뽑는다. 실물 등록(«네») 직후 저장하는 값이다.
+     * 보정 전 값을 저장하므로 보정 자료가 바뀌어도 예전에 등록한 사진을 계속 쓸 수 있다.
      */
     fun embedFile(imageFile: File): FloatArray? = lifecycleLock.withLock {
         if (closeRequested) return@withLock null
@@ -76,8 +84,8 @@ class VisualMatcher(
         }
     }
 
-    fun match(imageFile: File, limit: Int = 5): List<DexCandidate> = lifecycleLock.withLock {
-        if (closeRequested) return@withLock emptyList()
+    fun match(imageFile: File, limit: Int = 5): VisualResult = lifecycleLock.withLock {
+        if (closeRequested) return@withLock VisualResult(emptyList(), looksLikePokemon = false)
         try {
             matchLocked(imageFile, limit)
         } finally {
@@ -111,14 +119,15 @@ class VisualMatcher(
         }
     }
 
-    private fun matchLocked(imageFile: File, limit: Int): List<DexCandidate> {
-        val decoded = BitmapFactory.decodeFile(imageFile.path) ?: return emptyList()
+    private fun matchLocked(imageFile: File, limit: Int): VisualResult {
+        val nothing = VisualResult(emptyList(), looksLikePokemon = false)
+        val decoded = BitmapFactory.decodeFile(imageFile.path) ?: return nothing
         val oriented = orientBitmap(decoded, imageFile)
         val bitmap = downscaleForEmbedding(oriented).also {
             if (it !== oriented) oriented.recycle()
         }
-        val views = imageViews(bitmap)
-        val queries = try {
+        val views = listOf(centerSquare(bitmap), paddedSquare(bitmap))
+        val centered = try {
             views.mapNotNull { view ->
                 val mpImage = BitmapImageBuilder(view).build()
                 try {
@@ -127,6 +136,7 @@ class VisualMatcher(
                         .embeddings()
                         .firstOrNull()
                         ?.floatEmbedding()
+                        ?.let(adapter::center)
                 } finally {
                     mpImage.close()
                 }
@@ -135,39 +145,29 @@ class VisualMatcher(
             views.filter { it !== bitmap }.forEach(Bitmap::recycle)
             bitmap.recycle()
         }
-        val normalizedQueries = queries.mapNotNull { query ->
-            val norm = l2Norm(query)
-            if (norm == 0.0) null else FloatArray(query.size) { query[it] / norm.toFloat() }
-        }
-        if (normalizedQueries.isEmpty()) return emptyList()
+        if (centered.isEmpty()) return nothing
+        val queries = centered.map(adapter::transform)
 
-        // 번들 인덱스 ∪ 기기 실물 임베딩. 같은 form이면 더 높은 점수가 이긴다.
-        val bestByForm = mutableMapOf<String, Double>()
-        allReferences().forEach { reference ->
-            val compatible = normalizedQueries.filter {
-                reference.embedding.size == it.size
-            }
-            if (compatible.isNotEmpty()) {
-                val score = compatible.maxOf { query ->
-                    var dot = 0.0
-                    for (index in query.indices) {
-                        dot += query[index] * reference.embedding[index]
-                    }
-                    calibrate(dot)
-                }
-                if (score > (bestByForm[reference.formId] ?: Double.NEGATIVE_INFINITY)) {
-                    bestByForm[reference.formId] = score
-                }
+        // 포켓몬마다 가장 높은 점수 하나만 남긴다. 등록한 사진이 더 비슷하면 그 모습(form)을 쓴다.
+        val best = adapter.speciesScores(queries)
+            .mapValues { (_, score) -> score to null as String? }
+            .toMutableMap()
+        currentLocalReferences().forEach { reference ->
+            val score = LOCAL_WEIGHT * queries.sumOf { PhotoAdapter.dot(it, reference.query) } / queries.size
+            if (score > (best[reference.pokemonId]?.first ?: Double.NEGATIVE_INFINITY)) {
+                best[reference.pokemonId] = score to reference.formId
             }
         }
-        return bestByForm.entries
-            .sortedByDescending { it.value }
-            .filter { it.value >= 0.08 }
+        val candidates = best.entries
+            .sortedByDescending { it.value.first }
             .take(limit)
-            .mapNotNull { (formId, score) -> repository.candidate(formId, score) }
+            .mapNotNull { (pokemonId, match) ->
+                val confidence = calibrate(match.first)
+                match.second?.let { repository.candidate(it, confidence) }
+                    ?: repository.baseCandidate(pokemonId, confidence)
+            }
+        return VisualResult(candidates, adapter.looksLikePokemon(centered))
     }
-
-    private fun allReferences(): List<VisualReference> = bundledReferences + localReferences
 
     override fun close() {
         closeRequested = true
@@ -185,77 +185,20 @@ class VisualMatcher(
         embedderInstance = null
     }
 
-    /**
-     * gen1은 체크섬 검증 필수. gen2–9는 assets에 있으면 병합하고, 없으면 건너뛴다.
-     * 동일 form_id가 여러 파일에 있으면 나중에 읽은 쪽이 덮어쓴다.
-     */
-    private fun loadBundledReferences(): List<VisualReference> {
-        val byForm = linkedMapOf<String, VisualReference>()
-        var loadedGenerations = 0
-        for (generation in 1..9) {
-            val assetName = "gen${generation}_visual_index.json"
-            val bytes = if (generation == 1) {
-                assetIntegrity.readVerified(assetName)
-            } else {
-                readOptionalAsset(assetName) ?: continue
-            }
-            val payload = JSONObject(String(bytes, StandardCharsets.UTF_8))
-            val scope = payload.optString("scope")
-            require(scope.startsWith("generation_") && scope.endsWith("_all_forms")) {
-                "Unexpected visual index scope for $assetName: $scope"
-            }
-            val items = payload.getJSONArray("items")
-            var count = 0
-            for (index in 0 until items.length()) {
-                val item = items.getJSONObject(index)
-                val embeddingBytes = Base64.decode(item.getString("embedding_base64"), Base64.DEFAULT)
-                val floats = ByteBuffer.wrap(embeddingBytes)
-                    .order(ByteOrder.LITTLE_ENDIAN)
-                    .asFloatBuffer()
-                val embedding = FloatArray(floats.remaining())
-                floats.get(embedding)
-                byForm[item.getString("form_id")] =
-                    VisualReference(item.getString("form_id"), embedding)
-                count += 1
-            }
-            require(count == payload.getInt("reference_count")) {
-                "reference_count mismatch in $assetName"
-            }
-            loadedGenerations += 1
-        }
-        require(loadedGenerations >= 1) { "gen1_visual_index.json is required" }
-        return byForm.values.toList()
-    }
-
-    private fun readOptionalAsset(name: String): ByteArray? {
-        return runCatching {
-            context.assets.open(name).use { it.readBytes() }
-        }.getOrNull()
-    }
-
     private fun l2Norm(values: FloatArray): Double =
         sqrt(values.sumOf { value -> value.toDouble() * value.toDouble() })
 
-    private fun imageViews(bitmap: Bitmap): List<Bitmap> = buildList {
-        add(bitmap)
-        val shortest = minOf(bitmap.width, bitmap.height)
-        listOf(0.68, 0.56).forEach { fraction ->
-            val side = (shortest * fraction).toInt().coerceAtLeast(1)
-            val left = ((bitmap.width - side) / 2).coerceAtLeast(0)
-            val top = ((bitmap.height - side) / 2).coerceAtLeast(0)
-            add(Bitmap.createBitmap(bitmap, left, top, side, side))
-        }
-        listOf(0.50, 0.32).forEach { fraction ->
-            val side = (shortest * fraction).toInt().coerceAtLeast(1)
-            val maxLeft = (bitmap.width - side).coerceAtLeast(0)
-            val maxTop = (bitmap.height - side).coerceAtLeast(0)
-            listOf(0.0, 0.5, 1.0).forEach { topRatio ->
-                listOf(0.0, 0.5, 1.0).forEach { leftRatio ->
-                    val left = (maxLeft * leftRatio).toInt()
-                    val top = (maxTop * topRatio).toInt()
-                    add(Bitmap.createBitmap(bitmap, left, top, side, side))
-                }
-            }
+    private fun centerSquare(bitmap: Bitmap): Bitmap {
+        val side = minOf(bitmap.width, bitmap.height)
+        return Bitmap.createBitmap(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side)
+    }
+
+    /** 사진 전체가 들어가도록 짧은 쪽에 밝은 회색 여백을 채운다. 보정 자료를 학습할 때와 같은 색이다. */
+    private fun paddedSquare(bitmap: Bitmap): Bitmap {
+        val side = maxOf(bitmap.width, bitmap.height)
+        return createBitmap(side, side).applyCanvas {
+            drawColor(Color.rgb(245, 245, 245))
+            drawBitmap(bitmap, (side - bitmap.width) / 2f, (side - bitmap.height) / 2f, null)
         }
     }
 
@@ -308,4 +251,12 @@ class VisualMatcher(
 
     private fun calibrate(similarity: Double): Double =
         ((similarity + 1.0) / 2.0).coerceIn(0.0, 1.0)
+
+    private companion object {
+        /**
+         * 등록한 사진 점수에 곱하는 비중. 같은 물건은 잘 찾으면서 다른 포켓몬이
+         * 등록한 물건으로 잘못 끌려가지 않는 값으로 골랐다(잘못 끌려간 사진: 비중 1.0이면 63장 중 5~7장, 0.8이면 2~3장).
+         */
+        const val LOCAL_WEIGHT = 0.8
+    }
 }

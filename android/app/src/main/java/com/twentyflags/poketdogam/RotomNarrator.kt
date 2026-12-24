@@ -37,12 +37,12 @@ fun buildNarration(detail: DexDetail): String {
         .ifBlank { "현재 데이터에는 연결된 진화 정보 없음" }
     val bst = detail.stats["합계"]
     return buildString {
-        append("${detail.nameKo}$form 정보를 읽는다-로. ")
-        if (typeText.isNotBlank()) append("타입은 ${typeText}이다. ")
-        append("약점은 ${weaknessText}다. ")
-        append("진화 정보는 다음과 같다. ${evolutionText}. ")
-        if (bst != null) append("종족값 합계는 ${bst}이다. ")
-        append("화면에서 선택한 정확한 폼 기준이다-로.")
+        append("찌릿! ${detail.nameKo}$form 정보를 읽을게-로. ")
+        if (typeText.isNotBlank()) append("타입은 ${typeText}. ")
+        append("약점은 ${weaknessText}. ")
+        append("진화는 ${evolutionText}. ")
+        if (bst != null) append("종족값 합계는 ${bst}. ")
+        append("지금 고른 폼 기준이야.")
     }
 }
 

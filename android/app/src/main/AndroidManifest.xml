@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Phase C V-1 STT: SpeechRecognizer(한국어). 완전 오프라인은 sherpa-onnx 자리표시 후 교체 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- 선택: 도감 일러스트·cry URL, Termux LLM HTTP. 스캔 핫패스는 오프라인 -->
+    <!-- 선택: 도감 일러스트 HTTP. 울음소리는 로컬 팩만 쓴다. 스캔 핫패스는 오프라인 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
 
@@ -19,7 +20,11 @@
         android:theme="@style/Theme.Poketdogam">
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

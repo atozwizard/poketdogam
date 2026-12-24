@@ -1,9 +1,10 @@
 package com.twentyflags.poketdogam
 
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
-import java.util.Locale
+import android.speech.tts.UtteranceProgressListener
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -21,9 +22,11 @@ class RotomVoiceController(
     private val textToSpeech: TextToSpeech,
     private val isTtsReady: () -> Boolean,
     private val onStatus: (String) -> Unit,
+    audioManager: AudioManager? = null,
 ) : AutoCloseable {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val llmExecutor = Executors.newSingleThreadExecutor()
+    private val brightness = RotomTtsVoice.Brightness(audioManager)
     private val playbackGeneration = AtomicInteger(0)
 
     /**
@@ -41,6 +44,16 @@ class RotomVoiceController(
         }
     }
 
+    /** 울음소리만 들려준다. 인터넷이 안 되거나 소리를 못 찾으면 알려 준다. */
+    fun playCry(detail: DexDetail) {
+        val token = beginPlayback()
+        audioPlayer.playCry(detail.pokemonId) { played ->
+            if (!played && isCurrent(token)) {
+                mainHandler.post { onStatus("애니 울음소리 파일이 아직 없어-로.") }
+            }
+        }
+    }
+
     /**
      * 로컬 낭독 오디오가 있으면 재생하고, 없으면 LLM/템플릿 문장을 TTS로 읽는다.
      */
@@ -53,36 +66,52 @@ class RotomVoiceController(
      * Cascaded STT 단답 등 임의 문장을 한국어 TTS로 읽는다.
      * 울음소리·로컬 낭독 팩은 건너뛴다.
      */
-    fun speakText(text: String, utteranceId: String = "rotom-dialog") {
+    fun speakText(
+        text: String,
+        utteranceId: String = "rotom-dialog",
+        onFinished: () -> Unit = {},
+    ) {
         val token = beginPlayback()
         val trimmed = text.trim()
         if (trimmed.isEmpty()) {
-            onStatus("읽을 문장이 비어 있습니다.")
+            onStatus("읽을 말이 없어-로.")
+            onFinished()
             return
         }
         if (!isTtsReady()) {
-            onStatus("기기 음성 엔진을 준비 중입니다.")
+            onStatus("목소리를 준비하고 있어-로. 잠깐만!")
+            onFinished()
             return
         }
-        onStatus("로토무가 답합니다.")
+        onStatus("로토무가 대답하는 중!")
         mainHandler.post {
             if (!isCurrent(token)) return@post
-            textToSpeech.language = Locale.KOREAN
-            textToSpeech.setPitch(1.14f)
-            textToSpeech.setSpeechRate(1.04f)
-            textToSpeech.speak(
-                trimmed,
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "$utteranceId-$token",
-            )
+            val lastId = RotomTtsVoice.speak(textToSpeech, trimmed, "$utteranceId-$token", brightness.sessionId)
+            if (lastId == null) {
+                onFinished()
+                return@post
+            }
+            textToSpeech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+                override fun onDone(utteranceId: String?) {
+                    if (utteranceId == lastId && isCurrent(token)) {
+                        mainHandler.post { if (isCurrent(token)) onFinished() }
+                    }
+                }
+                @Deprecated("이전 TTS 오류 콜백")
+                override fun onError(utteranceId: String?) {
+                    if (utteranceId == lastId && isCurrent(token)) {
+                        mainHandler.post { if (isCurrent(token)) onFinished() }
+                    }
+                }
+            })
         }
     }
 
     private fun speakNarrationInternal(detail: DexDetail, token: Int) {
         if (!isCurrent(token)) return
         if (audioPlayer.hasLocalNarration(detail.pokemonId)) {
-            onStatus("${detail.nameKo} 로컬 낭독을 재생합니다.")
+            onStatus("${detail.nameKo} 이야기를 들려줄게-로!")
             audioPlayer.playLocalNarration(detail.pokemonId) { played ->
                 if (!isCurrent(token)) return@playLocalNarration
                 mainHandler.post {
@@ -100,10 +129,10 @@ class RotomVoiceController(
     private fun speakWithTts(detail: DexDetail, token: Int) {
         if (!isCurrent(token)) return
         if (!isTtsReady()) {
-            onStatus("기기 음성 엔진을 준비 중입니다.")
+            onStatus("목소리를 준비하고 있어-로. 잠깐만!")
             return
         }
-        onStatus("${detail.nameKo} 설명을 읽습니다.")
+        onStatus("${detail.nameKo} 이야기를 들려줄게-로!")
         llmExecutor.execute {
             if (!isCurrent(token)) return@execute
             // LLM 예외·null·빈 문자열이면 항상 템플릿으로 폴백한다.
@@ -114,14 +143,11 @@ class RotomVoiceController(
                 ?: buildNarration(detail)
             mainHandler.post {
                 if (!isCurrent(token)) return@post
-                textToSpeech.language = Locale.KOREAN
-                textToSpeech.setPitch(1.14f)
-                textToSpeech.setSpeechRate(1.04f)
-                textToSpeech.speak(
+                RotomTtsVoice.speak(
+                    textToSpeech,
                     text,
-                    TextToSpeech.QUEUE_FLUSH,
-                    null,
                     "poketdogam-${detail.formId}-$token",
+                    brightness.sessionId,
                 )
             }
         }
@@ -140,6 +166,7 @@ class RotomVoiceController(
     override fun close() {
         stop()
         llmExecutor.shutdownNow()
+        brightness.close()
     }
 
     private fun beginPlayback(): Int {

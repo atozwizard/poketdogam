@@ -6,7 +6,7 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import java.util.Locale
+import android.util.Log
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -15,6 +15,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * 기본 엔진은 Android [SpeechRecognizer](한국어)다.
  * Note9에서는 Google 음성 인식·한국어 언어팩이 필요할 수 있다(완전 오프라인 아님).
  * 이후 sherpa-onnx 등 온디바이스 엔진으로 교체할 수 있도록 [Engine] 인터페이스로 분리한다.
+ *
+ * 인식 언어는 [LANGUAGE_TAG]다. `Locale.KOREAN`은 `ko`만 넘겨 Note9 Google 인식기가
+ * 언어를 지원하지 않는다고 거절했다.
  */
 class RotomSpeechListener(
     private val context: Context,
@@ -94,6 +97,12 @@ class RotomSpeechListener(
         engine = null
     }
 
+    companion object {
+        /** Google 음성 인식에 넘기는 한국어 태그. 나라 코드가 있어야 Note9가 한국어로 듣는다. */
+        const val LANGUAGE_TAG = "ko-KR"
+        private const val TAG = "RotomSpeechListener"
+    }
+
     /**
      * Android OS SpeechRecognizer 래퍼.
      * 네트워크/Google 언어팩에 의존할 수 있어 Note9 임시 경로다.
@@ -130,6 +139,7 @@ class RotomSpeechListener(
                 }
                 override fun onError(error: Int) {
                     if (!finished.compareAndSet(false, true)) return
+                    Log.w(TAG, "speech error=$error language=$LANGUAGE_TAG")
                     onError(errorMessage(error))
                 }
             })
@@ -141,11 +151,12 @@ class RotomSpeechListener(
                     RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                     RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
                 )
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.KOREAN.toLanguageTag())
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, LANGUAGE_TAG)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, LANGUAGE_TAG)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                // 가능하면 온디바이스 인식을 요청한다. 미지원이면 OS가 네트워크로 폴백할 수 있다.
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                // 오프라인만 쓰면 Note9에 한국어 언어팩이 없을 때 바로 실패한다. 네트워크 인식도 허용한다.
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
             }
             recognizer.startListening(intent)
         }
@@ -177,6 +188,9 @@ class RotomSpeechListener(
             SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "음성 인식기가 바빠-로. 잠깐 뒤 다시 해 줘-로."
             SpeechRecognizer.ERROR_SERVER -> "음성 인식 서버 오류야-로."
             SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "말이 들리지 않았어-로. 조금 더 가까이 말해 줘-로."
+            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+            -> "이 기기에서 한국어 음성 인식을 준비하지 못했어-로. 인터넷을 켜고 다시 말해 줘-로."
             else -> "음성 인식 오류($code)-로."
         }
     }

@@ -2,176 +2,184 @@ package com.twentyflags.poketdogam
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import java.io.File
+import java.time.LocalDate
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val SCAN_TIMEOUT_MS = 15_000L
-private val TipBulletColor = Color(0xFF8A4B00)
+private const val CAPTURE_PREFIX = "poketdogam-"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                PoketdogamScreen()
+            MaterialTheme(
+                colorScheme = lightColorScheme(
+                    primary = RotomColors.Shell,
+                    onSurface = RotomColors.Ink,
+                    surface = Color.White,
+                    surfaceContainerHigh = Color.White,
+                ),
+            ) {
+                PoketdogamApp()
             }
         }
     }
 }
 
+/** 화면 종류. 아래쪽 메뉴에는 촬영·검색·도감 세 가지만 보인다. */
+private enum class Screen { Scan, Choose, Found, Memory, Search, Dex, Pokemon }
+
+/** 되돌릴 수 없는 일을 하기 전에 묻는 질문. */
+private enum class Confirm { DeletePhoto, RemovePokemon }
+
 @Composable
-private fun PoketdogamScreen() {
+private fun PoketdogamApp() {
     val context = LocalContext.current
     val activity = context as ComponentActivity
+    val focusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+
     val repository = remember { DexRepository(context) }
     val preferences = remember { context.getSharedPreferences(CollectionStore.PREFS_NAME, 0) }
-    val localFieldEmbeddingStore = remember { LocalFieldEmbeddingStore(context) }
-    val visualMatcher = remember {
-        VisualMatcher(context, repository, localFieldEmbeddingStore)
-    }
+    val embeddingStore = remember { LocalFieldEmbeddingStore(context) }
+    val visualMatcher = remember { VisualMatcher(context, repository, embeddingStore) }
     val collectionStore = remember { CollectionStore(preferences) }
+    val memoryStore = remember { MemoryStore(context, preferences) }
+    val seenStore = remember { SeenStore(preferences) }
     val fieldPhotoRegistry = remember { FieldPhotoRegistry(context, preferences) }
+
     var collection by remember { mutableStateOf(collectionStore.load()) }
-    var autoNarration by remember {
-        mutableStateOf(preferences.getBoolean("auto_narration", false))
+    var photos by remember { mutableStateOf(memoryStore.load()) }
+    var seen by remember { mutableStateOf(seenStore.load()) }
+
+    var screen by rememberSaveable { mutableStateOf(Screen.Scan) }
+    var foundFrom by rememberSaveable { mutableStateOf(Screen.Scan) }
+    var formId by rememberSaveable { mutableStateOf<String?>(null) }
+    var capturePath by rememberSaveable { mutableStateOf<String?>(null) }
+    var photoId by rememberSaveable { mutableStateOf<String?>(null) }
+    var photoOnly by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var generation by rememberSaveable {
+        mutableIntStateOf(collectionStore.load().firstOrNull()?.generation?.takeIf { it in 1..9 } ?: 1)
     }
-    var localLlmEnabled by remember {
-        mutableStateOf(preferences.getBoolean(LocalLlmClients.PREF_ENABLED, false))
-    }
-    var ttsReady by remember { mutableStateOf(false) }
-    var pendingCaptureFile by remember { mutableStateOf<File?>(null) }
-    var fieldPhotoOffer by remember { mutableStateOf<DexDetail?>(null) }
-    val textToSpeech = remember {
-        TextToSpeech(context) { status ->
-            ttsReady = status == TextToSpeech.SUCCESS
-        }
-    }
-    val audioPlayer = remember { LocalAudioPlayer(context) }
-    val llmClient = remember(localLlmEnabled) {
-        LocalLlmClients.fromPreferences(preferences)
-    }
-    var hasPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
-    var hasMicPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
-    var voiceListening by remember { mutableStateOf(false) }
-    var voiceHeard by remember { mutableStateOf<String?>(null) }
-    var candidates by remember { mutableStateOf(emptyList<DexCandidate>()) }
+
     var detail by remember { mutableStateOf<DexDetail?>(null) }
+    var candidates by remember { mutableStateOf(emptyList<DexCandidate>()) }
+    var notPokemon by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf<List<DexCandidate>?>(null) }
     var scanInFlight by remember { mutableStateOf(false) }
-    var nameQuery by remember { mutableStateOf("") }
-    var showRecoveryTips by remember { mutableStateOf(false) }
-    var chatAnswer by remember { mutableStateOf<String?>(null) }
-    var status by remember {
-        mutableStateOf("1–1025종은 이미 도감에 있습니다. 이름으로 찾거나 촬영해 등록하세요.")
+    var saving by remember { mutableStateOf(false) }
+    var readiness by remember { mutableStateOf(ScanReadiness()) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf<Confirm?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var talkOpen by remember { mutableStateOf(false) }
+
+    // 앱이 꺼졌다 켜져도 보던 포켓몬을 다시 연다. 도감 파일은 미리 열어 첫 검색이 멈추지 않게 한다.
+    LaunchedEffect(Unit) {
+        val restored = formId
+        val keep = capturePath
+        val loaded = withContext(Dispatchers.IO) {
+            context.cacheDir.listFiles { file -> file.name.startsWith(CAPTURE_PREFIX) && file.path != keep }
+                ?.forEach(File::delete)
+            runCatching {
+                repository.warmUp()
+                restored?.let(repository::detail)
+            }
+        }
+        loaded.onSuccess { if (detail == null) detail = it }
+            .onFailure { notice = "도감을 여는 데 실패했어-로. 저장 공간을 확인하고 앱을 다시 켜 줘!" }
+        if (screen == Screen.Choose) screen = Screen.Scan
     }
-    val listState = rememberLazyListState()
-    val coroutineScope = rememberCoroutineScope()
-    val nameSearchFocusRequester = remember { FocusRequester() }
-    val generationProgress = remember(collection) {
-        CollectionCodec.generationProgress(collection)
-    }
-    val uniqueSpeciesCount = remember(collection) {
-        CollectionCodec.uniqueSpeciesCount(collection)
-    }
-    val gapShootTargets = remember { FieldGapTargets.loadFromAssets(context, limit = 10) }
-    var fieldExportEpoch by remember { mutableStateOf(0) }
-    val fieldPending = remember(fieldExportEpoch) {
-        FieldContributionExport.pendingCounts(
-            inboxDir = fieldPhotoRegistry.inboxDir(),
-            embeddingRecordCount = localFieldEmbeddingStore.loadAll().size,
-        )
-    }
-    val voiceController = remember(textToSpeech, audioPlayer, llmClient) {
+
+    // ---- 목소리 ----
+    var ttsReady by remember { mutableStateOf(false) }
+    val textToSpeech = remember { TextToSpeech(context) { ttsReady = it == TextToSpeech.SUCCESS } }
+    val audioPlayer = remember { LocalAudioPlayer(context) }
+    var autoNarration by remember { mutableStateOf(preferences.getBoolean("auto_narration", false)) }
+    // 도감 낭독은 정해진 문장만 읽는다. 대화 모델은 RotomTalkSession이 따로 맡는다.
+    val voiceController = remember(textToSpeech, audioPlayer) {
         RotomVoiceController(
             audioPlayer = audioPlayer,
-            llmClient = llmClient,
+            llmClient = TemplateLocalLlmClient(),
             textToSpeech = textToSpeech,
             isTtsReady = { ttsReady },
-            onStatus = { message -> status = message },
+            onStatus = { notice = it },
+            audioManager = context.getSystemService(AudioManager::class.java),
         )
     }
-    DisposableEffect(voiceController) {
-        onDispose { voiceController.close() }
-    }
+    DisposableEffect(voiceController) { onDispose { voiceController.close() } }
     DisposableEffect(textToSpeech, visualMatcher, audioPlayer) {
         onDispose {
             audioPlayer.close()
@@ -181,732 +189,853 @@ private fun PoketdogamScreen() {
         }
     }
 
-    fun focusNameSearchFallback() {
-        showRecoveryTips = false
-        status = "한/영 이름을 입력한 뒤 «이름으로 찾기»를 눌러 후보를 고르고 확정하세요."
-        coroutineScope.launch {
-            listState.animateScrollToItem(1)
-            runCatching { nameSearchFocusRequester.requestFocus() }
-        }
+    // ---- 대화 ----
+    var listening by remember { mutableStateOf(false) }
+    var heard by remember { mutableStateOf<String?>(null) }
+    var answer by remember { mutableStateOf<String?>(null) }
+    // 대화 창이 열려 있는 동안에는 로토무가 대답한 뒤 다시 듣는다. 사용자가 멈추면 끈다.
+    var keepTalking by remember { mutableStateOf(false) }
+    val talkSession = remember { RotomTalkSession(context) }
+    DisposableEffect(talkSession) { onDispose { talkSession.close() } }
+    val downloadingModel = talkSession.state is RotomModelState.Downloading
+    val rootView = LocalView.current
+    DisposableEffect(rootView, downloadingModel) {
+        // 화면이 꺼지면 내려받기가 끊길 수 있어 받는 동안에만 화면을 켜 둔다.
+        rootView.keepScreenOn = downloadingModel
+        onDispose { rootView.keepScreenOn = false }
     }
-    val cameraController = remember {
-        LifecycleCameraController(context).apply {
-            setEnabledUseCases(CameraController.IMAGE_CAPTURE)
-        }
+    LaunchedEffect(talkOpen) {
+        val current = detail
+        if (talkOpen && current != null) talkSession.open(current) else talkSession.stop()
     }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted -> hasPermission = granted }
-    val micPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasMicPermission = granted
-        if (!granted) {
-            status = "마이크 권한이 없으면 로토무에게 말할 수 없어-로."
-        }
-    }
-
-    fun speak(selected: DexDetail) {
-        status = "${selected.nameKo} 울음소리와 설명을 재생합니다."
-        voiceController.playCryThenNarration(selected)
-    }
-
+    val latestTalkOpen by rememberUpdatedState(talkOpen)
+    val latestKeepTalking by rememberUpdatedState(keepTalking)
+    // 인식기는 한 번만 만든다. 답을 처리하는 함수는 아래에서 최신 값으로 바꾼다.
+    val latestReply = remember { mutableStateOf<(String) -> Unit>({}) }
     val speechListener = remember {
         RotomSpeechListener(
             context = context,
-            onPartial = { partial -> voiceHeard = partial },
-            onFinal = { heard ->
-                voiceHeard = heard
-                val selected = detail
-                if (selected == null) {
-                    status = "먼저 도감에서 종을 확정해 줘-로."
-                    return@RotomSpeechListener
-                }
-                val turn = RotomVoiceDialogRouter.route(selected, heard)
-                chatAnswer = turn.answerText
-                status = "들었음: ${turn.heardText}"
-                voiceController.speakText(turn.answerText, utteranceId = "rotom-stt")
-            },
+            onPartial = { heard = it },
+            onFinal = { latestReply.value(it) },
             onError = { message ->
-                status = message
+                keepTalking = false
+                answer = message
             },
-            onListeningChanged = { listening ->
-                voiceListening = listening
-            },
+            onListeningChanged = { listening = it },
         )
     }
-    DisposableEffect(speechListener) {
-        onDispose { speechListener.close() }
-    }
-
-    fun startRotomVoiceDialog() {
-        val selected = detail
-        if (selected == null) {
-            status = "먼저 도감에서 종을 확정해 줘-로."
-            return
+    DisposableEffect(speechListener) { onDispose { speechListener.close() } }
+    fun reply(question: String) {
+        val current = detail ?: return
+        voiceController.stop()
+        speechListener.stop()
+        heard = question.trim()
+        talkSession.ask(current, question) { text, finished ->
+            answer = text
+            if (finished) {
+                voiceController.speakText(text, utteranceId = "rotom-talk") {
+                    if (latestTalkOpen && latestKeepTalking) speechListener.start()
+                }
+            }
         }
-        if (!hasMicPermission) {
+    }
+    SideEffect { latestReply.value = ::reply }
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            keepTalking = true
+            speechListener.start()
+        } else {
+            answer = "마이크를 허락해 주면 말로도 물어볼 수 있어-로."
+        }
+    }
+    fun startListening(clearHeard: Boolean) {
+        voiceController.stop()
+        val allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!allowed) {
             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
-        voiceController.stop()
-        voiceHeard = null
-        status = "로토무가 듣는 중… (${speechListener.engineName})"
-        speechListener.start(preferOfflinePlaceholder = false)
+        keepTalking = true
+        if (clearHeard) heard = null
+        speechListener.start()
     }
-
-    fun clearPendingCapture() {
-        pendingCaptureFile?.delete()
-        pendingCaptureFile = null
-    }
-
-    fun declineFieldPhotoOffer() {
-        fieldPhotoOffer = null
-        clearPendingCapture()
-        status = FieldPhotoCopy.DECLINED
-    }
-
-    fun acceptFieldPhotoOffer() {
-        val selected = fieldPhotoOffer
-        val capture = pendingCaptureFile
-        fieldPhotoOffer = null
-        if (selected == null) {
-            clearPendingCapture()
-            status = FieldPhotoCopy.MISSING_CAPTURE
-            return
-        }
-        if (capture == null || !capture.isFile) {
-            clearPendingCapture()
-            status = FieldPhotoCopy.MISSING_CAPTURE
-            return
-        }
-        val saved = fieldPhotoRegistry.registerFromCapture(selected.pokemonId, capture)
-        clearPendingCapture()
-        status = if (saved != null) {
-            // inbox 저장 후 온디바이스 임베딩을 렌즈에 넣어 다음 스캔 매칭을 보강한다.
-            val embedding = visualMatcher.embedFile(saved)
-            if (embedding != null) {
-                localFieldEmbeddingStore.append(
-                    formId = selected.formId,
-                    pokemonId = selected.pokemonId,
-                    embedding = embedding,
-                )
-                visualMatcher.reloadLocalReferences()
-            }
-            fieldExportEpoch += 1
-            FieldPhotoCopy.ACCEPTED
+    fun toggleListening() {
+        if (listening) {
+            keepTalking = false
+            speechListener.stop()
         } else {
-            "실물 사진 저장에 실패했어-로. 저장 공간을 확인해 줘-로."
+            startListening(clearHeard = true)
+        }
+    }
+    LaunchedEffect(talkOpen) {
+        if (!talkOpen) {
+            keepTalking = false
+            speechListener.stop()
+            return@LaunchedEffect
+        }
+        // 창이 뜬 뒤 바로 듣는다. 글자 입력보다 말로 묻는 쪽을 먼저 연다.
+        delay(350)
+        if (talkOpen) startListening(clearHeard = true)
+    }
+
+    // ---- 카메라 ----
+    var hasPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasPermission = granted
+        if (!granted) notice = "휴대폰 설정에서 카메라를 허락해 줘-로. 이름으로도 찾을 수 있어!"
+    }
+    val cameraController = remember {
+        LifecycleCameraController(context).apply {
+            setEnabledUseCases(CameraController.IMAGE_CAPTURE or CameraController.IMAGE_ANALYSIS)
+        }
+    }
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val analyzer = remember {
+        val mainExecutor = ContextCompat.getMainExecutor(context)
+        ScanReadinessAnalyzer(
+            hasPokemonName = { text -> repository.match(text, limit = 1).isNotEmpty() },
+            onChange = { next -> mainExecutor.execute { if (readiness != next) readiness = next } },
+        )
+    }
+    DisposableEffect(cameraController) {
+        cameraController.setImageAnalysisAnalyzer(analysisExecutor, analyzer)
+        onDispose {
+            cameraController.clearImageAnalysisAnalyzer()
+            analyzer.close()
+            analysisExecutor.shutdown()
         }
     }
 
-    fun confirmAndCollect(candidate: DexCandidate) {
-        val selected = repository.detail(candidate.formId)
-        if (selected == null || selected.pokemonId !in 1..1025) {
-            status = "도감에 없는 종은 등록할 수 없습니다. 1–1025종만 저장합니다."
-            showRecoveryTips = false
-            return
+    // ---- 화면 이동 ----
+    fun clearCapture() {
+        capturePath?.let { File(it).delete() }
+        capturePath = null
+    }
+
+    fun go(next: Screen) {
+        // 카메라로 만났지만 등록하지 않고 떠나면 도감에 그림자로 남긴다.
+        val current = detail
+        if (screen == Screen.Found && next in setOf(Screen.Scan, Screen.Search, Screen.Dex) &&
+            current != null && capturePath != null && collection.none { it.pokemonId == current.pokemonId }
+        ) {
+            seen = seenStore.add(current.pokemonId)
         }
-        detail = selected
-        chatAnswer = null
-        showRecoveryTips = false
-        val next = collectionStore.addConfirmed(selected)
-        if (next == null) {
-            status = "${selected.nameKo}은(는) 도감 범위 밖이라 저장하지 않았습니다."
-            return
+        // 떠난 뒤 다른 포켓몬에 앞서 찍은 사진이 붙지 않게 지운다. 검색으로 이어 갈 때는 남겨 둔다.
+        if (next == Screen.Scan || next == Screen.Dex) clearCapture()
+        if (next != Screen.Scan) photoOnly = false
+        notice = null
+        focusManager.clearFocus()
+        voiceController.stop()
+        screen = next
+    }
+
+    fun openFound(candidate: DexCandidate, from: Screen) {
+        scope.launch {
+            val selected = withContext(Dispatchers.IO) { repository.detail(candidate.formId) }
+            if (selected == null || selected.pokemonId !in 1..1025) {
+                notice = "이 포켓몬은 아직 도감에 넣을 수 없어-로."
+                return@launch
+            }
+            detail = selected
+            formId = selected.formId
+            foundFrom = from
+            go(Screen.Found)
         }
+    }
+
+    /** 상세 화면에서 고른 모습으로 타입·키·몸무게를 바꾼다. 도감 등록 번호는 그대로 둔다. */
+    fun showForm(nextFormId: String) {
+        scope.launch {
+            val selected = withContext(Dispatchers.IO) { repository.detail(nextFormId) } ?: return@launch
+            detail = selected
+            formId = selected.formId
+        }
+    }
+
+    /**
+     * «알로라 피카츄»처럼 게임에 없는 지역 이름을 찾으면 종 이름으로 다시 찾는다.
+     * 알로라 모습은 피카츄가 아니라 라이츄에 있으므로, 피카츄와 라이츄를 함께 보여 준다.
+     */
+    fun regionalSearchFallback(text: String): List<DexCandidate> {
+        val regions = listOf("알로라", "가라르", "히스이", "팔데아", "거다이맥스", "메가")
+        val stripped = regions.fold(text) { current, region -> current.replace(region, "") }.trim()
+        if (stripped.isBlank() || stripped == text) return emptyList()
+        val species = repository.searchByName(stripped)
+        val wantsAlola = text.contains("알로라")
+        val pikachu = stripped.contains("피카츄") || stripped.contains("pikachu", ignoreCase = true)
+        if (wantsAlola && pikachu) {
+            return (species + repository.searchByName("라이츄")).distinctBy { it.pokemonId }
+        }
+        return species
+    }
+
+    fun openPokemon(pokemonId: Int) {
+        val entry = collection.firstOrNull { it.pokemonId == pokemonId } ?: return
+        scope.launch {
+            val selected = withContext(Dispatchers.IO) { repository.detail(entry.formId) } ?: return@launch
+            detail = selected
+            formId = selected.formId
+            photoId = MemoryCodec.representative(photos, pokemonId)?.id
+            go(Screen.Pokemon)
+        }
+    }
+
+    /** 사진을 휴대폰에 저장하고, 다음에 더 잘 알아보도록 생김새 정보도 기기 안에 더한다. */
+    fun savePhoto(current: DexDetail, source: File, kind: MemoryKind) {
+        saving = true
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) { memoryStore.add(current, source, kind) }
+            saving = false
+            clearCapture()
+            if (saved == null) {
+                go(Screen.Pokemon)
+                photoId = null
+                notice = "사진을 저장하지 못했어-로. 저장 공간을 확인해 줘!"
+                return@launch
+            }
+            photos = memoryStore.load()
+            photoId = saved.id
+            generation = CollectionCodec.generationForPokemonId(saved.pokemonId)
+            go(Screen.Memory)
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    visualMatcher.embedFile(memoryStore.fileOf(saved))?.let { embedding ->
+                        embeddingStore.append(saved.formId, saved.pokemonId, embedding, saved.takenAt)
+                        visualMatcher.reloadLocalReferences()
+                    }
+                }
+            }
+        }
+    }
+
+    fun register() {
+        val current = detail ?: return
+        if (saving) return
+        val next = collectionStore.addConfirmed(current) ?: return
         collection = next
-        val saved = next.first()
-        status = RotomDiscoveryCopy.recorded(
-            nameKo = selected.nameKo,
-            formName = selected.formName,
-            discoveredCount = saved.discoveredCount,
-        )
-        if (autoNarration) speak(selected)
-        val capture = pendingCaptureFile
-        if (capture != null && capture.isFile && fieldPhotoRegistry.needsOffer(selected.pokemonId)) {
-            fieldPhotoOffer = selected
-            // 실물 사진 Yes/No 대화는 지정 문구를 유지한다.
-            status = FieldPhotoCopy.PROMPT
-        } else if (capture != null && !fieldPhotoRegistry.needsOffer(selected.pokemonId)) {
-            clearPendingCapture()
+        generation = CollectionCodec.generationForPokemonId(current.pokemonId)
+        val source = capturePath?.let(::File)?.takeIf(File::isFile)
+        if (source != null) {
+            val readName = candidates.firstOrNull { it.formId == current.formId }?.ocrConfidence != null
+            savePhoto(current, source, if (readName) MemoryKind.Card else MemoryKind.Doll)
+        } else {
+            photoId = MemoryCodec.representative(photos, current.pokemonId)?.id
+            go(Screen.Pokemon)
+            notice = "${withObjectParticle(current.nameKo)} 도감에 기록했어-로!"
         }
+        if (autoNarration) voiceController.playCryThenNarration(current)
     }
 
-    if (fieldPhotoOffer != null) {
-        AlertDialog(
-            onDismissRequest = { declineFieldPhotoOffer() },
-            title = { Text("로토무") },
-            text = {
-                Text(
-                    FieldPhotoCopy.PROMPT,
-                    modifier = Modifier.testTag("field_photo_offer_prompt"),
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = { acceptFieldPhotoOffer() },
-                    modifier = Modifier.testTag("field_photo_offer_yes"),
-                ) {
-                    Text(FieldPhotoCopy.YES)
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = { declineFieldPhotoOffer() },
-                    modifier = Modifier.testTag("field_photo_offer_no"),
-                ) {
-                    Text(FieldPhotoCopy.NO)
-                }
-            },
-        )
-    }
-
-    LazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF4F4F6))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Text("로토무폰", style = MaterialTheme.typography.headlineMedium, color = Color(0xFF1C1C1E))
-            Text("포켓도감 · 1–9세대 · 이미지 원본 미저장", color = Color(0xFF3A3A3C))
-            Text(
-                "새 종을 만들지 않습니다. 이름으로 찾아 내 도감에 등록하거나, 촬영으로 후보를 고르세요.",
-                color = Color(0xFF8A4B00),
-            )
-            Text("후보 점수는 확률이 아닙니다. 카메라 렌즈처럼 대상을 화면 안에 맞춰 주세요.", color = Color(0xFF3A3A3C))
-        }
-        item {
-            Text("이름으로 찾아 내 도감에 등록", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "촬영이 실패하거나 후보가 애매하면 한/영 이름 검색으로 같은 확정·저장 경로를 씁니다.",
-                color = Color(0xFF3A3A3C),
-            )
-            OutlinedTextField(
-                value = nameQuery,
-                onValueChange = { nameQuery = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(nameSearchFocusRequester)
-                    .testTag("name_search_input"),
-                label = { Text("한/영 포켓몬 이름") },
-                singleLine = true,
-            )
-            Button(
-                onClick = {
-                    val query = nameQuery.trim()
-                    if (query.isEmpty()) {
-                        status = "검색할 한/영 이름을 입력하세요."
-                        showRecoveryTips = false
-                        return@Button
-                    }
-                    candidates = repository.match(query, limit = 5)
-                    detail = null
-                    chatAnswer = null
-                    if (candidates.isEmpty()) {
-                        status = "검색 결과가 없습니다. 철자를 바꿔 보세요. 1–1025종은 이미 도감에 있습니다."
-                        showRecoveryTips = true
-                    } else {
-                        status = "후보를 고른 뒤 확정하세요. 종은 이미 도감에 있고, 발견만 기록합니다."
-                        showRecoveryTips = false
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("name_search_button"),
-            ) {
-                Text("이름으로 찾기")
-            }
-        }
-        item {
-            if (!hasPermission) {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("이미지 인식에는 카메라 권한이 필요합니다.")
-                        Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                            Text("카메라 권한 허용")
-                        }
-                    }
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(260.dp),
-                ) {
-                    AndroidView(
-                        factory = {
-                            PreviewView(it).apply {
-                                implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-                                controller = cameraController
-                                cameraController.bindToLifecycle(activity)
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .testTag("camera_preview"),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .fillMaxWidth(0.72f)
-                            .aspectRatio(1.62f)
-                            .border(3.dp, Color(0xFFFFD54F)),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .fillMaxWidth(0.8f)
-                                .fillMaxHeight(0.18f)
-                                .padding(top = 10.dp)
-                                .border(2.dp, Color(0xFFFFF59D)),
-                        ) {
-                            Text(
-                                "카드명 영역",
-                                color = Color.White,
-                                modifier = Modifier.align(Alignment.Center),
-                            )
-                        }
-                    }
-                    Text(
-                        "대상을 70% 이상 채우세요. 카드는 위쪽 카드명 영역에 이름을 맞추세요",
-                        color = Color.White,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .background(Color(0xB3000000))
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                    )
-                }
-            }
-        }
-        item {
-            Text(status)
-            Button(
-                enabled = hasPermission && !scanInFlight,
-                onClick = {
-                    scanInFlight = true
-                    status = "OCR과 외형 임베딩을 결합하는 중…"
-                    clearPendingCapture()
-                    fieldPhotoOffer = null
-                    captureAndRecognize(
-                        activity = activity,
-                        controller = cameraController,
-                        repository = repository,
-                        visualMatcher = visualMatcher,
-                        onCandidates = { result, captureFile ->
-                            scanInFlight = false
-                            pendingCaptureFile = captureFile
-                            candidates = result
-                            detail = null
-                            if (candidates.isEmpty() || RotomScanTips.isLowConfidence(candidates)) {
-                                status = if (candidates.isEmpty()) {
-                                    "후보를 찾지 못했어-로. 카드명이 보이면 다시 찍거나 «${RotomScanTips.searchFallbackCta}»로 이어가줘-로."
-                                } else {
-                                    "후보가 애매해-로. 카드명 OCR을 맞추거나 «${RotomScanTips.searchFallbackCta}»로 이어가줘-로."
-                                }
-                                showRecoveryTips = true
-                            } else {
-                                status =
-                                    "Top-${candidates.size} 후보입니다. 정확한 폼을 선택해 확정하세요. " +
-                                        "애매하면 «${RotomScanTips.searchFallbackCta}»로 이어가세요."
-                                showRecoveryTips = false
-                            }
-                        },
-                        onError = { message ->
-                            scanInFlight = false
-                            clearPendingCapture()
-                            status =
-                                "$message «${RotomScanTips.searchFallbackCta}»로 이어갈 수 있어-로."
-                            showRecoveryTips = true
-                        },
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("capture_button"),
-            ) {
-                Text(if (scanInFlight) "분석 중…" else "촬영하고 이름+외형 분석")
-            }
-        }
-        if (showRecoveryTips) {
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("rotom_recovery_tips"),
-                ) {
-                    Column(
-                        Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text("로토무 복구 팁", style = MaterialTheme.typography.titleSmall)
-                        RotomScanTips.recoveryTips.forEach { tip ->
-                            Text("· $tip", color = TipBulletColor)
-                        }
-                        Button(
-                            onClick = { focusNameSearchFallback() },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("name_search_fallback_cta"),
-                        ) {
-                            Text(RotomScanTips.searchFallbackCta)
-                        }
-                    }
-                }
-            }
-        }
-        items(candidates) { candidate ->
-            OutlinedButton(
-                onClick = { confirmAndCollect(candidate) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                val number = if (candidate.pokemonId > 0) {
-                    "No.${candidate.pokemonId.toString().padStart(4, '0')}"
+    fun recognize(image: File) {
+        scanInFlight = true
+        recognizePhoto(
+            activity = activity,
+            temporaryImage = image,
+            repository = repository,
+            visualMatcher = visualMatcher,
+            onCandidates = { found, captureFile, other ->
+                scanInFlight = false
+                capturePath = captureFile?.path
+                candidates = found
+                notPokemon = other
+                val best = found.firstOrNull()
+                // 이름까지 읽었을 때만 바로 보여 준다. 생김새만 비슷하면 직접 고르게 한다.
+                if (best != null && (best.ocrConfidence ?: 0.0) >= 0.9) {
+                    openFound(best, Screen.Choose)
                 } else {
-                    "공식 발표·번호 미정"
+                    go(Screen.Choose)
                 }
-                val evidence = candidate.evidence.joinToString("+")
-                Text(
-                    "$number ${candidate.nameKo} · ${candidate.formName} · " +
-                        "${candidate.types.joinToString("/")} · $evidence " +
-                        "후보 비교 점수 ${(candidate.confidence * 100).toInt()}/100(확률 아님)"
-                )
-            }
-        }
-        detail?.let { selected ->
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("dex_detail_card"),
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DexDetailArtwork(
-                            pokemonId = selected.pokemonId,
-                            nameKo = selected.nameKo,
-                        )
-                        Text(selected.nameKo, style = MaterialTheme.typography.headlineSmall)
-                        Text("${selected.nameEn} · ${selected.generation}세대 · ${selected.formName}")
-                        Text(selected.types.joinToString(" / "))
-                        Text(
-                            "약점: " + selected.weaknesses.joinToString(", ") {
-                                "${it.type} ×${it.multiplier}"
-                            }
-                        )
-                        selected.stats.forEach { (label, value) ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(label)
-                                Text(value.toString())
-                            }
+            },
+            onError = { message ->
+                scanInFlight = false
+                notice = message
+            },
+        )
+    }
+
+    fun capture() {
+        if (scanInFlight || saving) return
+        val target = if (photoOnly) detail else null
+        scanInFlight = true
+        notice = null
+        clearCapture()
+        takePhoto(
+            activity = activity,
+            controller = cameraController,
+            onSaved = { file ->
+                if (target != null) {
+                    scanInFlight = false
+                    savePhoto(target, file, MemoryKind.Card)
+                } else {
+                    recognize(file)
+                }
+            },
+            onError = { message ->
+                scanInFlight = false
+                notice = message
+            },
+        )
+    }
+
+    val albumLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            scanInFlight = true
+            clearCapture()
+            scope.launch {
+                val copied = withContext(Dispatchers.IO) {
+                    val target = newTemporaryImage(activity)
+                    runCatching {
+                        checkNotNull(target)
+                        checkNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                            target.outputStream().use { input.copyTo(it) }
                         }
-                        Button(
-                            onClick = { speak(selected) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("speak_button"),
-                        ) {
-                            Text("울음소리·로토무 설명 듣기")
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                voiceController.stop()
-                                status = "낭독을 멈췄습니다."
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("stop_speak_button"),
-                        ) {
-                            Text("낭독 멈추기")
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text("정확한 폼 확정 후 자동 낭독")
-                            Switch(
-                                checked = autoNarration,
-                                onCheckedChange = { checked ->
-                                    autoNarration = checked
-                                    preferences.edit { putBoolean("auto_narration", checked) }
-                                    if (!checked) {
-                                        voiceController.stop()
-                                    }
-                                },
-                                modifier = Modifier.testTag("auto_narration_switch"),
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text("로컬 LLM (Termux HTTP)")
-                            Switch(
-                                checked = localLlmEnabled,
-                                onCheckedChange = { checked ->
-                                    localLlmEnabled = checked
-                                    preferences.edit {
-                                        putBoolean(LocalLlmClients.PREF_ENABLED, checked)
-                                    }
-                                },
-                            )
-                        }
-                        Text(
-                            "낭독 우선순위: cry → 로컬 오디오 → " +
-                                if (localLlmEnabled) "로컬 LLM+TTS(실패 시 템플릿)" else "템플릿+TTS",
-                            color = Color(0xFF3A3A3C),
-                        )
-                        Text("짧은 질문 (로컬 도감만)", style = MaterialTheme.typography.titleSmall)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            RotomShortChat.suggestedQuestions(selected).forEach { question ->
-                                OutlinedButton(
-                                    onClick = {
-                                        chatAnswer = RotomShortChat.answer(selected, question)
-                                    },
-                                    modifier = Modifier.testTag("short_chat_suggestion"),
-                                ) {
-                                    Text(question)
-                                }
-                            }
-                        }
-                        Button(
-                            onClick = {
-                                if (voiceListening) {
-                                    speechListener.stop()
-                                    status = "듣기를 멈췄어-로."
-                                } else {
-                                    startRotomVoiceDialog()
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("rotom_speak_to_button"),
-                        ) {
-                            Text(
-                                if (voiceListening) {
-                                    "듣는 중… (탭하면 중지)"
-                                } else {
-                                    "로토무에게 말하기"
-                                },
-                            )
-                        }
-                        Text(
-                            "STT→단답→TTS (V-1). 임시 엔진: Android SpeechRecognizer(한국어). " +
-                                "Note9는 Google/한국어 언어팩이 필요할 수 있어-로. " +
-                                "완전 오프라인은 sherpa-onnx 자리표시 후 교체 예정.",
-                            color = Color(0xFF3A3A3C),
-                        )
-                        voiceHeard?.let { heard ->
-                            Text(
-                                "인식: $heard",
-                                color = Color(0xFF3A3A3C),
-                                modifier = Modifier.testTag("rotom_stt_heard"),
-                            )
-                        }
-                        chatAnswer?.let { answer ->
-                            Text(
-                                answer,
-                                color = Color(0xFF1C1C1E),
-                                modifier = Modifier.testTag("short_chat_answer"),
-                            )
-                        }
-                    }
+                        target
+                    }.onFailure { target?.delete() }.getOrNull()
+                }
+                if (copied != null) {
+                    recognize(copied)
+                } else {
+                    scanInFlight = false
+                    notice = "그 사진은 열 수 없었어-로. 다른 사진을 골라 줘!"
                 }
             }
         }
-        if (fieldPending.hasPending) {
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("field_export_card"),
-                ) {
-                    Column(
-                        Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            FieldContributionExportCopy.CARD_TITLE,
-                            style = MaterialTheme.typography.titleMedium,
+    }
+
+    fun search() {
+        val text = query.trim()
+        focusManager.clearFocus()
+        if (text.isEmpty()) {
+            notice = "찾고 싶은 이름을 먼저 적어 줘-로."
+            return
+        }
+        scope.launch {
+            results = withContext(Dispatchers.IO) {
+                // 이름 검색은 종마다 한 줄만 보여 준다. 별칭 표는 같은 이름을 모습마다 갖고 있다.
+                val found = (repository.searchByName(text) + repository.match(text, limit = 5)).distinctBy { it.pokemonId }
+                if (found.isNotEmpty()) found else regionalSearchFallback(text)
+            }
+            notice = null
+        }
+    }
+
+    fun goBack() {
+        when (screen) {
+            Screen.Found -> go(if (foundFrom == Screen.Choose && candidates.isEmpty()) Screen.Scan else foundFrom)
+            Screen.Memory, Screen.Pokemon -> go(Screen.Dex)
+            Screen.Scan -> if (photoOnly) go(Screen.Pokemon)
+            else -> go(Screen.Scan)
+        }
+    }
+    BackHandler(enabled = screen != Screen.Scan || photoOnly) { goBack() }
+
+    // ---- 화면 ----
+    val species by produceState(emptyList<SpeciesSummary>(), generation) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { repository.speciesOf(generation) }.getOrDefault(emptyList())
+        }
+    }
+    val ownedIds = remember(collection) { collection.map { it.pokemonId }.toSet() }
+    val shadows = species.filter { it.pokemonId in seen && it.pokemonId !in ownedIds }
+    val goal = remember(species, shadows, ownedIds) { dailyGoal(species, shadows, ownedIds) }
+    val hearts = ExplorerRules.hearts(maxOf(collection.sumOf { it.discoveredCount }, photos.size))
+    val stampDays = remember(collection, photos) { ExplorerRules.activeDays(collection, photos).size }
+    val current = detail
+    val memory = photos.firstOrNull { it.id == photoId }
+    val myPhotos = current?.let { MemoryCodec.forPokemon(photos, it.pokemonId) }.orEmpty()
+
+    val speech = rotomSpeech(screen, current, candidates, notPokemon, if (screen == Screen.Dex) photos.size else myPhotos.size, photoOnly, scanInFlight, readiness, shadows)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(RotomColors.Shell)
+            .systemBarsPadding()
+            .imePadding()
+            .padding(horizontal = 10.dp)
+            .padding(top = 6.dp, bottom = 8.dp),
+    ) {
+        RotomHeader(speech.mood, speech.title, notice ?: speech.body) { menuOpen = true }
+        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(RotomColors.Panel)) {
+            when (screen) {
+                Screen.Scan -> ScanScreen(
+                    hasPermission = hasPermission,
+                    readiness = readiness,
+                    analyzing = scanInFlight || saving,
+                    photoOnlyName = if (photoOnly) current?.nameKo else null,
+                    onAskPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                    onCapture = ::capture,
+                    onAlbum = {
+                        albumLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                         )
-                        Text(
-                            FieldContributionExportCopy.badge(
-                                photoCount = fieldPending.photoCount,
-                                embeddingCount = fieldPending.embeddingCount,
-                            ),
-                            color = TipBulletColor,
-                            modifier = Modifier.testTag("field_export_badge"),
-                        )
-                        Text(FieldContributionExportCopy.BODY, color = Color(0xFF3A3A3C))
-                        Button(
-                            onClick = {
-                                val ok = FieldContributionExport.shareToTrainerBase(
-                                    context = context,
-                                    inboxDir = fieldPhotoRegistry.inboxDir(),
-                                    embeddingsFile = localFieldEmbeddingStore.storeFile(),
-                                )
-                                status = when {
-                                    ok -> FieldContributionExportCopy.SUCCESS
-                                    fieldPending.photoCount <= 0 -> FieldContributionExportCopy.EMPTY
-                                    else -> FieldContributionExportCopy.FAIL
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("field_export_button"),
-                        ) {
-                            Text(FieldContributionExportCopy.BUTTON)
-                        }
-                    }
-                }
-            }
-        }
-        if (gapShootTargets.isNotEmpty()) {
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("field_gap_targets"),
-                ) {
-                    Column(
-                        Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(FieldGapTargets.SECTION_TITLE, style = MaterialTheme.typography.titleMedium)
-                        Text(FieldGapTargets.ROTOM_LINE, color = TipBulletColor)
-                        gapShootTargets.forEach { target ->
-                            Text(
-                                "No.${target.pokemonId.toString().padStart(4, '0')} " +
-                                    "${target.nameKo} (${target.nameEn})",
-                                color = Color(0xFF1C1C1E),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Text("세대별 수집률", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "내 도감 ${uniqueSpeciesCount}종 · 앱 재실행 후에도 유지",
-                color = Color(0xFF3A3A3C),
-                modifier = Modifier.testTag("collection_species_count"),
-            )
-            OutlinedButton(
-                onClick = {
-                    val ownedByGen = generationProgress.associate { it.generation to it.owned }
-                    val ok = ShareCardRenderer.share(context, uniqueSpeciesCount, ownedByGen)
-                    status = if (ok) {
-                        "공유 카드를 만들었어-로. 공식 일러스트는 넣지 않았어-로."
-                    } else if (uniqueSpeciesCount <= 0) {
-                        "공유할 수집 종이 없어-로. 먼저 후보를 확정해 줘-로."
-                    } else {
-                        "공유 카드를 만들지 못했어-로. 저장 공간을 확인해 줘-로."
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("share_card_button"),
-            ) {
-                Text("공유 카드 PNG (일러스트 없음)")
-            }
-        }
-        items(generationProgress) { progress ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("generation_progress_${progress.generation}"),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("${progress.generation}세대")
-                    Text("${progress.owned} / ${progress.total}종 · ${progress.percent}%")
-                }
-                LinearProgressIndicator(
-                    progress = {
-                        if (progress.total <= 0) {
-                            0f
-                        } else {
-                            progress.owned.toFloat() / progress.total.toFloat()
-                        }
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp),
+                    onSearch = { go(Screen.Search) },
+                    onCancelPhotoOnly = { go(Screen.Pokemon) },
+                    preview = { modifier -> CameraPreview(activity, cameraController, modifier) },
                 )
-            }
-        }
-        item {
-            Text("내 도감 목록", style = MaterialTheme.typography.titleMedium)
-            if (collection.isEmpty()) {
-                Text(
-                    "아직 등록한 종이 없습니다. 후보를 확정하면 여기에 쌓입니다.",
-                    color = Color(0xFF3A3A3C),
+                Screen.Choose -> ChooseScreen(
+                    candidates = candidates,
+                    onPick = { openFound(it, Screen.Choose) },
+                    onSearch = { go(Screen.Search) },
+                    onRetry = { go(Screen.Scan) },
                 )
-            }
-        }
-        items(collection, key = { it.formId }) { entry ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("collection_item_${entry.formId}"),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        val number = "No.${entry.pokemonId.toString().padStart(4, '0')}"
-                        Text("$number ${entry.nameKo}", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "${entry.generation}세대 · ${entry.types.joinToString("/")} · ${entry.discoveredCount}회",
-                            color = Color(0xFF3A3A3C),
-                        )
-                    }
-                    TextButton(
-                        onClick = {
-                            collection = collectionStore.remove(entry.formId)
-                            status = "${entry.nameKo}을(를) 내 도감에서 삭제했습니다."
-                            if (detail?.formId == entry.formId) {
-                                detail = null
+                Screen.Found -> current?.let { found ->
+                    FoundScreen(
+                        detail = found,
+                        capture = capturePath?.let(::File)?.takeIf(File::isFile),
+                        alreadyOwned = found.pokemonId in ownedIds,
+                        onCry = { voiceController.playCry(found) },
+                        onTalk = { talkOpen = true },
+                        onRegister = ::register,
+                        onNotThis = {
+                            notice = null
+                            voiceController.stop()
+                            screen = if (foundFrom == Screen.Search) Screen.Search else Screen.Choose
+                        },
+                        onSelectForm = ::showForm,
+                    )
+                }
+                Screen.Memory -> memory?.let { photo ->
+                    MemoryScreen(
+                        photo = photo,
+                        photoFile = memoryStore.fileOf(photo),
+                        ownedKinds = photos.filter { it.pokemonId == photo.pokemonId }.map { it.kind }.toSet(),
+                        hearts = hearts,
+                        onCompanion = {
+                            photos = memoryStore.update(photo.copy(companion = if (photo.companion == it) null else it))
+                        },
+                        onKind = { photos = memoryStore.update(photo.copy(kind = it)) },
+                        onOpenDex = { go(Screen.Dex) },
+                    )
+                }
+                Screen.Search -> SearchScreen(query, { query = it }, results, ::search) { openFound(it, Screen.Search) }
+                Screen.Dex -> DexScreen(
+                    state = DexScreenState(generation, species, ownedIds, seen, photos, stampDays),
+                    goal = goal,
+                    photoFile = memoryStore::fileOf,
+                    onGeneration = {
+                        generation = it
+                        notice = null
+                    },
+                    onOpen = { openPokemon(it.pokemonId) },
+                    onShadow = { notice = "${typeStyle(it.type).label} 타입 그림자야. 다시 만나면 꼭 등록하자-로!" },
+                    onBlank = { notice = "${dexNumber(it.pokemonId)}번은 아직 못 만났어. 같이 찾아보자-로!" },
+                    onGoal = { go(Screen.Scan) },
+                )
+                Screen.Pokemon -> current?.let { pokemon ->
+                    val main = MemoryCodec.representative(photos, pokemon.pokemonId)
+                    PokemonScreen(
+                        detail = pokemon,
+                        photos = myPhotos,
+                        selected = memory?.takeIf { it.pokemonId == pokemon.pokemonId } ?: main,
+                        representativeId = main?.id,
+                        photoFile = memoryStore::fileOf,
+                        onSelect = { photoId = it.id },
+                        onTakePhoto = {
+                            go(Screen.Scan)
+                            photoOnly = true
+                        },
+                        onSetRepresentative = {
+                            memory?.let {
+                                photos = memoryStore.setRepresentative(it.id)
+                                notice = "좋아! 이 사진을 도감에 걸어 뒀어-로!"
                             }
                         },
-                        modifier = Modifier.testTag("collection_remove_${entry.formId}"),
-                    ) {
-                        Text("삭제")
-                    }
+                        onCry = { voiceController.playCry(pokemon) },
+                        onNarrate = { voiceController.speakNarration(pokemon) },
+                        onTalk = { talkOpen = true },
+                        onEditMemory = {
+                            photoId = (memory ?: main)?.id
+                            go(Screen.Memory)
+                        },
+                        onDeletePhoto = { confirm = Confirm.DeletePhoto },
+                        onRemovePokemon = { confirm = Confirm.RemovePokemon },
+                        onSelectForm = ::showForm,
+                    )
                 }
             }
         }
-        item { Spacer(modifier = Modifier.height(24.dp)) }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val tab = when (screen) {
+                Screen.Scan, Screen.Choose -> Screen.Scan
+                Screen.Found -> if (foundFrom == Screen.Search) Screen.Search else Screen.Scan
+                Screen.Search -> Screen.Search
+                Screen.Memory, Screen.Dex, Screen.Pokemon -> Screen.Dex
+            }
+            val enabled = !scanInFlight && !saving
+            NavItem("촬영", RotomIcons.CAMERA, tab == Screen.Scan, Modifier.testTag("nav_scan")) {
+                if (enabled) {
+                    go(Screen.Scan)
+                    photoOnly = false
+                }
+            }
+            NavItem("검색", RotomIcons.SEARCH, tab == Screen.Search, Modifier.testTag("nav_search")) {
+                if (enabled) {
+                    // 메뉴로 새로 찾을 때는 앞서 찍은 다른 사진이 붙지 않게 한다.
+                    go(Screen.Search)
+                    clearCapture()
+                }
+            }
+            NavItem("도감", RotomIcons.DEX, tab == Screen.Dex, Modifier.testTag("nav_dex")) {
+                if (enabled) go(Screen.Dex)
+            }
+        }
+    }
+
+    // ---- 창 ----
+    LifecycleStartEffect(Unit) {
+        // 앱이 화면에서 사라지면 대화를 닫아 모델이 메모리와 배터리를 쓰지 않게 한다.
+        onStopOrDispose { talkOpen = false }
+    }
+    if (talkOpen && current != null) {
+        TalkDialog(
+            detail = current,
+            listening = listening,
+            heard = heard,
+            answer = answer,
+            onAsk = ::reply,
+            onMic = ::toggleListening,
+            onClose = {
+                talkOpen = false
+                keepTalking = false
+                speechListener.stop()
+                voiceController.stop()
+                heard = null
+                answer = null
+            },
+        )
+    }
+    if (menuOpen) {
+        RotomMenu(
+            autoNarration = autoNarration,
+            onAutoNarration = {
+                autoNarration = it
+                preferences.edit { putBoolean("auto_narration", it) }
+                if (!it) voiceController.stop()
+            },
+            modelState = talkSession.state,
+            onDownloadModel = talkSession::startDownload,
+            onCancelDownload = talkSession::cancelDownload,
+            onDeleteModel = talkSession::deleteModel,
+            wanted = remember { FieldGapTargets.loadFromAssets(context, limit = 10) },
+            onShareCard = {
+                val owned = CollectionCodec.generationProgress(collection).associate { it.generation to it.owned }
+                val count = CollectionCodec.uniqueSpeciesCount(collection)
+                notice = when {
+                    ShareCardRenderer.share(context, count, owned) -> "자랑 카드를 만들었어-로!"
+                    count <= 0 -> "먼저 포켓몬을 한 마리 등록해 줘-로."
+                    else -> "카드를 만들지 못했어-로. 저장 공간을 확인해 줘!"
+                }
+                menuOpen = false
+            },
+            onExportPhotos = {
+                menuOpen = false
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        // 인식용 사진이 아직 없는 포켓몬의 사진만 묶는다. 보낼 곳은 어른이 직접 고른다.
+                        photos.filter { fieldPhotoRegistry.needsOffer(it.pokemonId) }.forEach {
+                            fieldPhotoRegistry.registerFromCapture(it.pokemonId, memoryStore.fileOf(it))
+                        }
+                    }
+                    val sent = FieldContributionExport.shareToTrainerBase(
+                        context = context,
+                        inboxDir = fieldPhotoRegistry.inboxDir(),
+                        embeddingsFile = embeddingStore.storeFile(),
+                    )
+                    if (!sent) notice = "보낼 새 사진이 아직 없어-로."
+                }
+            },
+            onClose = { menuOpen = false },
+        )
+    }
+    confirm?.let { question ->
+        val target = memory ?: current?.let { MemoryCodec.representative(photos, it.pokemonId) }
+        ConfirmDialog(
+            title = if (question == Confirm.DeletePhoto) "이 사진을 지울까?" else "${current?.nameKo}, 도감에서 뺄까?",
+            text = if (question == Confirm.DeletePhoto) {
+                "지운 사진은 다시 볼 수 없어-로."
+            } else {
+                "등록 기록과 사진 ${myPhotos.size}장이 함께 지워져. 다시 되돌릴 수 없어-로."
+            },
+            onYes = {
+                confirm = null
+                val doomed = if (question == Confirm.DeletePhoto) listOfNotNull(target) else myPhotos
+                doomed.forEach {
+                    photos = memoryStore.delete(it)
+                    embeddingStore.removeCreatedAt(it.pokemonId, it.takenAt)
+                }
+                visualMatcher.reloadLocalReferences()
+                photoId = null
+                if (question == Confirm.RemovePokemon && current != null) {
+                    collection.filter { it.pokemonId == current.pokemonId }.forEach {
+                        collection = collectionStore.remove(it.formId)
+                    }
+                    seen = seenStore.remove(current.pokemonId)
+                    go(Screen.Dex)
+                }
+            },
+            onNo = { confirm = null },
+        )
     }
 }
 
-private fun captureAndRecognize(
+/** 로토무의 표정과 말풍선 내용. */
+private data class RotomSpeech(val mood: RotomMood, val title: String, val body: String)
+
+private fun rotomSpeech(
+    screen: Screen,
+    detail: DexDetail?,
+    candidates: List<DexCandidate>,
+    notPokemon: Boolean,
+    photoCount: Int,
+    photoOnly: Boolean,
+    analyzing: Boolean,
+    readiness: ScanReadiness,
+    shadows: List<SpeciesSummary>,
+): RotomSpeech = when (screen) {
+    Screen.Scan -> when {
+        analyzing -> RotomSpeech(RotomMood.Focus, "찌릿! 누구일까?", "잠깐만 기다려 줘-로.")
+        photoOnly -> RotomSpeech(RotomMood.Focus, "${detail?.nameKo.orEmpty()} 찰칵!", "도감에 걸 사진을 찍어 줘-로.")
+        readiness.ready -> RotomSpeech(RotomMood.Focus, "고리가 다 찼어. 지금이야!", "초록 고리가 보이면 찰칵 눌러 줘-로.")
+        else -> RotomSpeech(RotomMood.Focus, "포켓몬을 비춰 줘!", "카드나 인형을 네모 안에 크게 담아 줘-로.")
+    }
+    Screen.Choose -> if (candidates.isEmpty()) {
+        RotomSpeech(RotomMood.Wow, "앗, 잘 안 보여!", "다시 찍거나 이름으로 찾아 줘-로.")
+    } else if (notPokemon) {
+        RotomSpeech(RotomMood.Wow, "포켓몬은 아닌 것 같아!", "그래도 이 친구들을 닮았어-로!\n포켓몬이 맞으면 골라 줘-로.")
+    } else {
+        RotomSpeech(RotomMood.Wow, "이 중에 누구야?", "비슷한 친구들을 찾았어. 맞는 친구를 골라 줘-로!")
+    }
+    Screen.Found -> RotomSpeech(RotomMood.Wow, "찌릿! 정체는!", detail?.let(::foundLine).orEmpty())
+    Screen.Memory -> RotomSpeech(RotomMood.Happy, "추억 한 장, 찰칵!", "사진은 이 휴대폰에만 둘게-로.\n누구랑, 무엇을 찾았어?")
+    Screen.Search -> RotomSpeech(RotomMood.Focus, "누구를 찾을까?", "이름 앞 글자만 적어도 돼-로.")
+    Screen.Dex -> if (photoCount == 0 && shadows.isEmpty()) {
+        RotomSpeech(RotomMood.Happy, "우리의 도감이야!", "포켓몬을 찍으면 그 사진을 여기에 걸어 둘게-로!")
+    } else if (photoCount > 0) {
+        RotomSpeech(
+            RotomMood.Happy,
+            "네가 찍은 사진이야!",
+            "도감 칸을 하나씩 채워 보자-로!" +
+                (shadows.firstOrNull()?.let { "\n${typeStyle(it.type).label} 그림자는 누굴까?" } ?: ""),
+        )
+    } else {
+        RotomSpeech(RotomMood.Happy, "이 그림자, 누굴까?", "본 적은 있는데 아직 등록 안 했어.\n같이 찾아보자-로!")
+    }
+    Screen.Pokemon -> when (photoCount) {
+        0 -> RotomSpeech(RotomMood.Happy, "사진을 찍어 줘!", "네가 찍은 사진을 도감에 걸어 둘게-로!")
+        1 -> RotomSpeech(RotomMood.Happy, "${detail?.nameKo.orEmpty()} 사진이야!", "더 찍으면 마음에 드는 걸 고를 수 있어-로.")
+        else -> RotomSpeech(RotomMood.Happy, "${detail?.nameKo.orEmpty()} 사진이 ${photoCount}장!", "마음에 드는 사진을 골라 줘.\n도감에 걸어 둘게-로!")
+    }
+}
+
+/** 발견 화면에서 로토무가 하는 말. 도감에 있는 진화 정보만 쓴다. */
+private fun foundLine(detail: DexDetail): String {
+    val nexts = detail.evolutions.filter { it.fromName == detail.nameKo }
+    if (nexts.map { it.toName }.distinct().size > 1) return "${detail.nameKo}! 여러 모습으로 진화할 수 있어-로!"
+    val next = nexts.firstOrNull()
+    val condition = next?.triggerValue?.takeIf(String::isNotBlank)
+    return when {
+        next == null -> "${detail.nameKo}! 반가워-로!"
+        condition == null -> "${detail.nameKo}! 다음 진화는 ${next.toName}-로!"
+        else -> "${detail.nameKo}! 다음 진화는 ${next.toName}야-로. ($condition)"
+    }
+}
+
+/** 오늘의 탐험 목표. 그림자가 있으면 그림자를, 없으면 날짜마다 바뀌는 타입을 고른다. */
+private fun dailyGoal(species: List<SpeciesSummary>, shadows: List<SpeciesSummary>, ownedIds: Set<Int>): String {
+    shadows.firstOrNull()?.let { return "${typeStyle(it.type).label} 그림자를 찾아라!" }
+    val left = species.filter { it.pokemonId !in ownedIds }
+    if (left.isEmpty()) return "다른 세대로 떠나자!"
+    val pick = left[(LocalDate.now().toEpochDay() * 37 % left.size).toInt()]
+    return "${typeStyle(pick.type).label} 타입을 찾아라!"
+}
+
+@Composable
+private fun CameraPreview(activity: ComponentActivity, controller: LifecycleCameraController, modifier: Modifier) {
+    AndroidView(
+        factory = {
+            PreviewView(it).apply {
+                implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                this.controller = controller
+                controller.bindToLifecycle(activity)
+            }
+        },
+        onRelease = {
+            it.controller = null
+            controller.unbind()
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun TalkDialog(
+    detail: DexDetail,
+    listening: Boolean,
+    heard: String?,
+    answer: String?,
+    onAsk: (String) -> Unit,
+    onMic: () -> Unit,
+    onClose: () -> Unit,
+) {
+    var typed by remember { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { TitleText("로토무에게 말해 봐!", 22.sp) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                PrimaryButton(
+                    if (listening) "듣고 있어! (누르면 멈춤)" else "말로 물어보기",
+                    Modifier.fillMaxWidth().testTag("rotom_speak_to_button"),
+                    onClick = onMic,
+                )
+                BodyText(
+                    if (listening) "지금 말하면 로토무가 듣고 대답해-로." else "버튼을 누르고 말하면 돼-로.",
+                    size = 15.sp,
+                    color = RotomColors.Muted,
+                )
+                RotomShortChat.suggestedQuestions(detail).forEach { question ->
+                    OutlineButton(question, Modifier.fillMaxWidth().testTag("short_chat_suggestion")) { onAsk(question) }
+                }
+                OutlinedTextField(
+                    value = typed,
+                    onValueChange = { typed = it },
+                    modifier = Modifier.fillMaxWidth().testTag("rotom_talk_input"),
+                    label = { BodyText("하고 싶은 말 쓰기", size = 14.sp) },
+                    maxLines = 3,
+                )
+                OutlineButton("보내기", Modifier.fillMaxWidth().testTag("rotom_talk_send")) {
+                    if (typed.isNotBlank()) {
+                        onAsk(typed)
+                        typed = ""
+                        // 자판이 답을 가리지 않도록 닫는다.
+                        focusManager.clearFocus()
+                    }
+                }
+                heard?.let { BodyText("나: $it", size = 15.sp, color = RotomColors.Muted) }
+                answer?.let { BodyText(it, Modifier.testTag("short_chat_answer"), size = 17.sp, bold = true) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { BodyText("닫기", size = 16.sp, bold = true) } },
+    )
+}
+
+/** 로토무를 누르면 열리는 메뉴. 어른이 쓰는 기능은 접어 둔다. */
+@Composable
+private fun RotomMenu(
+    autoNarration: Boolean,
+    onAutoNarration: (Boolean) -> Unit,
+    modelState: RotomModelState,
+    onDownloadModel: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onDeleteModel: () -> Unit,
+    wanted: List<FieldGapTarget>,
+    onShareCard: () -> Unit,
+    onExportPhotos: () -> Unit,
+    onClose: () -> Unit,
+) {
+    var adult by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { TitleText("로토무 메뉴", 22.sp) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                SwitchRow("등록하면 바로 읽어 주기", autoNarration, "auto_narration_switch", onAutoNarration)
+                OutlineButton("자랑 카드 만들기", Modifier.fillMaxWidth().testTag("share_card_button"), onClick = onShareCard)
+                OutlineButton(if (adult) "어른 메뉴 닫기" else "어른 메뉴", Modifier.fillMaxWidth()) { adult = !adult }
+                if (adult) {
+                    ModelRow(modelState, onDownloadModel, onCancelDownload, onDeleteModel)
+                    BodyText("사진은 이 휴대폰에만 저장됩니다. 앱을 삭제하면 사진도 함께 지워집니다.")
+                    BodyText("인식 개선용 사진 묶음을 만들어 직접 고른 앱으로 보냅니다.")
+                    OutlineButton("사진 묶음 내보내기", Modifier.fillMaxWidth().testTag("field_export_button"), onClick = onExportPhotos)
+                    if (wanted.isNotEmpty()) {
+                        BodyText("인식용 사진이 더 필요한 포켓몬", bold = true)
+                        BodyText(wanted.joinToString(", ") { it.nameKo })
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { BodyText("닫기", size = 16.sp, bold = true) } },
+    )
+}
+
+/** 로토무 대화 모델의 상태를 알려 주고 내려받기, 멈추기, 지우기 버튼을 보여 준다. */
+@Composable
+private fun ModelRow(
+    state: RotomModelState,
+    onDownload: () -> Unit,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val button = Modifier.fillMaxWidth().testTag("rotom_model_button")
+    BodyText("로토무 대화 모델 (Powered by Kanana)", bold = true)
+    when (state) {
+        RotomModelState.Unsupported -> BodyText("이 휴대폰에서는 자유 대화를 쓸 수 없습니다.")
+        RotomModelState.Missing -> {
+            BodyText("약 950MB를 내려받습니다. Wi-Fi를 사용해 주세요. 받은 뒤에는 인터넷 없이 대화합니다.")
+            OutlineButton("대화 모델 받기", button, onClick = onDownload)
+        }
+        is RotomModelState.Downloading -> {
+            BodyText("받는 중입니다. ${state.percent}% 앱을 켜 두세요.")
+            OutlineButton("멈추기", button, onClick = onCancel)
+        }
+        is RotomModelState.Failed -> {
+            BodyText("받지 못했습니다. ${state.message}")
+            OutlineButton("다시 받기", button, onClick = onDownload)
+        }
+        RotomModelState.Ready -> {
+            BodyText("준비되었습니다. 포켓몬 화면에서 로토무와 이야기할 수 있습니다.")
+            OutlineButton("대화 모델 지우기", button, onClick = onDelete)
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BodyText(label, Modifier.weight(1f), size = 15.sp, bold = true)
+        Switch(checked, onChange, Modifier.testTag(tag))
+    }
+}
+
+@Composable
+private fun ConfirmDialog(title: String, text: String, onYes: () -> Unit, onNo: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onNo,
+        title = { TitleText(title, 21.sp) },
+        text = { BodyText(text, size = 16.sp) },
+        confirmButton = {
+            TextButton(onClick = onYes, modifier = Modifier.testTag("confirm_yes")) {
+                BodyText("지울래", size = 16.sp, bold = true, color = RotomColors.Shell)
+            }
+        },
+        dismissButton = { TextButton(onClick = onNo) { BodyText("그냥 둘래", size = 16.sp, bold = true) } },
+    )
+}
+
+/** 사진 한 장을 임시 파일로 찍는다. 실패하면 임시 파일을 지우고 이유를 알려 준다. */
+private fun takePhoto(
     activity: ComponentActivity,
     controller: LifecycleCameraController,
-    repository: DexRepository,
-    visualMatcher: VisualMatcher,
-    onCandidates: (List<DexCandidate>, File?) -> Unit,
+    onSaved: (File) -> Unit,
     onError: (String) -> Unit,
 ) {
-    val temporaryImage = runCatching {
-        File.createTempFile("poketdogam-", ".jpg", activity.cacheDir)
-    }.getOrElse {
-        onError("임시 촬영 파일을 준비하지 못했습니다. 저장 공간을 확인해 주세요.")
+    val temporaryImage = newTemporaryImage(activity)
+    if (temporaryImage == null) {
+        onError("사진을 저장할 자리가 부족해-로. 저장 공간을 확인해 줘!")
         return
     }
     val output = ImageCapture.OutputFileOptions.Builder(temporaryImage).build()
@@ -915,164 +1044,127 @@ private fun captureAndRecognize(
             output,
             ContextCompat.getMainExecutor(activity),
             object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(result: ImageCapture.OutputFileResults) {
-                val recognizer = runCatching {
-                    TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
-                }.getOrElse {
-                    temporaryImage.delete()
-                    onError("문자 인식기를 시작하지 못했습니다. 앱을 다시 실행해 주세요.")
-                    return
-                }
-                val executor = runCatching { Executors.newSingleThreadExecutor() }.getOrElse {
-                    recognizer.close()
-                    temporaryImage.delete()
-                    onError("이미지 분석 작업을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.")
-                    return
-                }
-                val completed = AtomicBoolean(false)
-                val recognizerClosed = AtomicBoolean(false)
-                val timeoutHandler = Handler(Looper.getMainLooper())
-                var ocrCandidates: List<DexCandidate>? = null
-                var visualCandidates: List<DexCandidate>? = null
-
-                fun closeRecognizer() {
-                    if (recognizerClosed.compareAndSet(false, true)) {
-                        recognizer.close()
-                    }
-                }
-
-                fun finishIfReady() {
-                    val ocr = ocrCandidates ?: return
-                    val visual = visualCandidates ?: return
-                    if (!completed.compareAndSet(false, true)) return
-                    timeoutHandler.removeCallbacksAndMessages(null)
-                    executor.shutdown()
-                    // 확정 후 실물 사진 제안용으로 촬영본을 남긴다.
-                    val keep = if (temporaryImage.isFile && temporaryImage.length() > 0L) {
-                        temporaryImage
-                    } else {
-                        temporaryImage.delete()
-                        null
-                    }
-                    onCandidates(repository.fuse(ocr, visual, limit = 3), keep)
-                }
-
-                timeoutHandler.postDelayed(
-                    {
-                        if (completed.compareAndSet(false, true)) {
-                            temporaryImage.delete()
-                            executor.shutdownNow()
-                            closeRecognizer()
-                            onError("이미지 분석 시간이 초과되었습니다. 앱을 다시 실행한 뒤 재시도해 주세요.")
-                        }
-                    },
-                    SCAN_TIMEOUT_MS,
-                )
-
-                runCatching {
-                    executor.execute {
-                        val visual = runCatching { visualMatcher.match(temporaryImage, limit = 5) }
-                            .getOrDefault(emptyList())
-                        ContextCompat.getMainExecutor(activity).execute {
-                            visualCandidates = visual
-                            finishIfReady()
-                        }
-                    }
-                }.onFailure {
-                    visualCandidates = emptyList()
-                    finishIfReady()
-                }
-
-                val input = runCatching {
-                    InputImage.fromFilePath(activity, android.net.Uri.fromFile(temporaryImage))
-                }.getOrElse {
-                    closeRecognizer()
-                    ocrCandidates = emptyList()
-                    finishIfReady()
-                    return
-                }
-                runCatching {
-                    recognizer.process(input)
-                        .addOnSuccessListener { result ->
-                            ocrCandidates = repository.match(result.text, limit = 5)
-                        }
-                        .addOnFailureListener {
-                            ocrCandidates = emptyList()
-                        }
-                        .addOnCompleteListener {
-                            closeRecognizer()
-                            finishIfReady()
-                        }
-                }.onFailure {
-                    closeRecognizer()
-                    ocrCandidates = emptyList()
-                    finishIfReady()
-                }
-                }
+                override fun onImageSaved(result: ImageCapture.OutputFileResults) = onSaved(temporaryImage)
 
                 override fun onError(exception: ImageCaptureException) {
                     temporaryImage.delete()
-                    onError("촬영에 실패했습니다. 카메라 권한·조명·초점을 확인하고 배경을 단순하게 만든 뒤 다시 시도하세요.")
+                    onError("사진이 안 찍혔어-로. 다시 한번 눌러 줘!")
                 }
             },
         )
     } catch (_: Exception) {
         temporaryImage.delete()
-        onError("촬영을 시작하지 못했습니다. 카메라 상태를 확인한 뒤 다시 시도하세요.")
+        onError("카메라가 아직 준비 중이야-로. 잠깐 뒤에 다시 눌러 줘!")
     }
 }
 
-/**
- * 도감 열람용 원격 official-artwork.
- * APK에 공식 이미지를 넣지 않으며, 실패 시 로토무 안내만 보여 준다.
- */
-@Composable
-private fun DexDetailArtwork(pokemonId: Int, nameKo: String) {
-    var imageBitmap by remember(pokemonId) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    var failed by remember(pokemonId) { mutableStateOf(false) }
-    var loading by remember(pokemonId) { mutableStateOf(true) }
+private fun newTemporaryImage(activity: ComponentActivity): File? =
+    runCatching { File.createTempFile(CAPTURE_PREFIX, ".jpg", activity.cacheDir) }.getOrNull()
 
-    LaunchedEffect(pokemonId) {
-        imageBitmap = null
-        failed = false
-        loading = true
-        val bitmap = withContext(Dispatchers.IO) {
-            OfficialArtwork.downloadBitmap(pokemonId)
+/**
+ * 사진 한 장에서 글자와 생김새를 함께 살펴 후보를 찾는다.
+ * 후보만 돌려주며, 여기서는 도감에 저장하지 않는다.
+ */
+private fun recognizePhoto(
+    activity: ComponentActivity,
+    temporaryImage: File,
+    repository: DexRepository,
+    visualMatcher: VisualMatcher,
+    onCandidates: (List<DexCandidate>, File?, Boolean) -> Unit,
+    onError: (String) -> Unit,
+) {
+    val recognizer = runCatching {
+        TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+    }.getOrElse {
+        temporaryImage.delete()
+        onError("글자를 읽을 준비가 안 됐어-로. 앱을 다시 켜 줘!")
+        return
+    }
+    val executor = runCatching { Executors.newSingleThreadExecutor() }.getOrElse {
+        recognizer.close()
+        temporaryImage.delete()
+        onError("지금은 살펴볼 수 없어-로. 잠깐 뒤에 다시 찍어 줘!")
+        return
+    }
+    val completed = AtomicBoolean(false)
+    val recognizerClosed = AtomicBoolean(false)
+    val timeoutHandler = Handler(Looper.getMainLooper())
+    var ocrCandidates: List<DexCandidate>? = null
+    var visualResult: VisualResult? = null
+
+    fun closeRecognizer() {
+        if (recognizerClosed.compareAndSet(false, true)) {
+            recognizer.close()
         }
-        if (bitmap != null) {
-            imageBitmap = bitmap.asImageBitmap()
-            failed = false
-        } else {
-            failed = true
-        }
-        loading = false
     }
 
-    when {
-        imageBitmap != null -> {
-            Image(
-                bitmap = imageBitmap!!,
-                contentDescription = "$nameKo 도감 일러스트",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .testTag("dex_detail_artwork"),
-                contentScale = ContentScale.Fit,
-            )
+    fun finishIfReady() {
+        val ocr = ocrCandidates ?: return
+        val visual = visualResult ?: return
+        if (!completed.compareAndSet(false, true)) return
+        timeoutHandler.removeCallbacksAndMessages(null)
+        executor.shutdown()
+        // 등록할 때 도감 사진으로 쓰도록 촬영본을 남긴다.
+        val keep = if (temporaryImage.isFile && temporaryImage.length() > 0L) {
+            temporaryImage
+        } else {
+            temporaryImage.delete()
+            null
         }
-        loading -> {
-            Text(
-                OfficialArtwork.LOADING_MESSAGE,
-                color = Color(0xFF3A3A3C),
-                modifier = Modifier.testTag("dex_detail_artwork_loading"),
-            )
+        // 이름을 읽은 카드는 사진 판단과 상관없이 포켓몬으로 본다.
+        val notPokemon = ocr.isEmpty() && !visual.looksLikePokemon
+        onCandidates(repository.fuse(ocr, visual.candidates, limit = 3), keep, notPokemon)
+    }
+
+    timeoutHandler.postDelayed(
+        {
+            if (completed.compareAndSet(false, true)) {
+                temporaryImage.delete()
+                executor.shutdownNow()
+                closeRecognizer()
+                onError("살펴보는 데 너무 오래 걸렸어-로. 다시 찍어 줘!")
+            }
+        },
+        SCAN_TIMEOUT_MS,
+    )
+
+    runCatching {
+        executor.execute {
+            val visual = runCatching { visualMatcher.match(temporaryImage, limit = 5) }
+                .getOrDefault(VisualResult(emptyList(), looksLikePokemon = true))
+            ContextCompat.getMainExecutor(activity).execute {
+                visualResult = visual
+                finishIfReady()
+            }
         }
-        else -> {
-            Text(
-                OfficialArtwork.LOAD_FAIL_MESSAGE,
-                color = TipBulletColor,
-                modifier = Modifier.testTag("dex_detail_artwork_fallback"),
-            )
-        }
+    }.onFailure {
+        visualResult = VisualResult(emptyList(), looksLikePokemon = true)
+        finishIfReady()
+    }
+
+    val input = runCatching {
+        InputImage.fromFilePath(activity, android.net.Uri.fromFile(temporaryImage))
+    }.getOrElse {
+        closeRecognizer()
+        ocrCandidates = emptyList()
+        finishIfReady()
+        return
+    }
+    runCatching {
+        recognizer.process(input)
+            .addOnSuccessListener { result ->
+                ocrCandidates = repository.matchCard(result.text, limit = 5)
+            }
+            .addOnFailureListener {
+                ocrCandidates = emptyList()
+            }
+            .addOnCompleteListener {
+                closeRecognizer()
+                finishIfReady()
+            }
+    }.onFailure {
+        closeRecognizer()
+        ocrCandidates = emptyList()
+        finishIfReady()
     }
 }
