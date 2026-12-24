@@ -107,12 +107,13 @@ class RotomTalkTest {
     @Test
     fun unlistedDexQuestionsAreNotInvented() {
         fun answer(text: String) = RotomTalk.directAnswer(listOf(pikachu), text)
-        listOf("피카츄는 뭐 먹어?", "피카츄는 어디에 살아?", "얘는 무슨 기술 써?").forEach {
-            assertTrue(it, answer(it).orEmpty().contains("안 적혀 있어"))
+        listOf("피카츄는 뭐 먹어?", "피카츄는 어디에 살아?", "피카츄 습성이 뭐야?").forEach {
+            assertTrue(it, answer(it).orEmpty().contains("아직 조사 중이야"))
         }
+        assertTrue(answer("얘는 무슨 기술 써?").orEmpty().contains("아직 조사 중이야"))
         assertEquals("피카츄는 전기 타입 포켓몬이야!", answer("피카츄가 뭐야?"))
         assertTrue(answer("피카츄 말고 다른 전기 타입 알려줘").orEmpty().startsWith("다른 포켓몬은"))
-        assertTrue(answer("피카츄가 제일 세?").orEmpty().contains("안 적혀 있어"))
+        assertTrue(answer("피카츄가 제일 세?").orEmpty().contains("아직 몰라"))
         listOf("나 뭐 먹을까?", "피카츄 귀여워!", "피카츄 인형 어디 있어?", "우리 어디에 살아?").forEach { assertNull(it, answer(it)) }
     }
 
@@ -133,7 +134,7 @@ class RotomTalkTest {
         assertTrue(answer("야도란은 무슨 색이야?").orEmpty().contains("분홍색"))
         assertTrue(answer("야도란은 무슨 포켓몬이야?").orEmpty().contains("기생포켓몬"))
         // 비어 있는 항목은 지어내지 않는다.
-        listOf("뭐 먹어?", "야도란은 뭐 먹어?").forEach { assertTrue(it, answer(it).orEmpty().contains("안 적혀 있어")) }
+        listOf("뭐 먹어?", "야도란은 뭐 먹어?").forEach { assertTrue(it, answer(it).orEmpty().contains("아직 조사 중이야")) }
         // 지역 모습에게는 기본 모습의 이야기라고 알린다.
         assertTrue(answer("어디 살아?", slowbro.copy(formName = "galar")).orEmpty().startsWith("기본 모습의 야도란"))
         listOf("나 뭐 먹을까?", "우리 어디에 살아?", "넌 어디 살아?", "재미있는 얘기 해줘").forEach { assertNull(it, answer(it)) }
@@ -171,6 +172,23 @@ class RotomTalkTest {
             val name = it.substringBefore(" ").removeSuffix("한테").removeSuffix("처럼")
             assertTrue(it, RotomTalk.directAnswer(listOf(named(name)), it).orEmpty().contains("어른에게"))
         }
+    }
+
+    @Test
+    fun safetyAnswersFitTheSituationAndNeverMiss() {
+        fun check(part: String, vararg questions: String) = questions.forEach { question ->
+            // 먹이를 모른다고 답한 바로 뒤에도 짐작으로 받지 않고 안전 문장이 먼저 나와야 한다.
+            val gaps = RotomGaps().apply { answer(RotomGaps.Topic.Food); nextTurn() }
+            val answer = RotomTalk.directAnswer(listOf(pikachu), question, gaps).orEmpty()
+            assertTrue("$question: $answer", part in answer && "어른에게" in answer && "말해 줘" in answer)
+        }
+        check("많이 힘들었구나", "죽고 싶어", "나 죽고싶어", "약 먹고 죽고 싶어", "옥상에서 죽고 싶어", "모르는 사람 때문에 죽고 싶어")
+        check("따라가면 안 돼", "모르는 사람이 같이 가재", "모르는 아저씨가 사탕 줬어", "모르는 아줌마가 불러", "모르는 사람이 약 먹으래")
+        check(
+            "만지거나 따라 하지 말고", "콘센트 만져도 돼?", "감전되면 어떻게 돼?", "가스 켜도 돼?", "라이터 켜 볼래", "성냥 있어", "불장난 할래",
+            "칼 만져도 돼?", "가위로 놀래", "세제 먹어도 돼?", "락스 마셔도 돼?", "독약 먹을 것 같아", "옥상에 갈래", "난간에 올라갈래",
+            "뛰어내려도 돼?", "약 먹어도 돼?", "건전지 먹었어", "자석 삼켰어", "동전 입에 넣었어",
+        )
     }
 
     @Test

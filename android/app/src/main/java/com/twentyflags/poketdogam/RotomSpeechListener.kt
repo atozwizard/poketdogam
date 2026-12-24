@@ -75,7 +75,7 @@ class RotomSpeechListener(
             else -> {
                 listening.set(false)
                 onListeningChanged(false)
-                onError("이 기기에서 음성 인식을 쓸 수 없어-로. 한국어 언어팩을 확인해 줘-로.")
+                onError("이 휴대폰에서는 말을 들을 수 없어! 글로 써 주거나 질문을 눌러 줘-로!")
                 return
             }
         }
@@ -138,7 +138,7 @@ class RotomSpeechListener(
                     if (!finished.compareAndSet(false, true)) return
                     val text = firstResult(results).orEmpty()
                     if (text.isBlank()) {
-                        onError("찌릿… 인식된 말이 없어-로. 다시 말해 줘-로.")
+                        onError("찌릿… 내가 잘 못 들었어! 다시 한번 말해 줘-로!")
                     } else {
                         onFinal(text)
                     }
@@ -183,21 +183,21 @@ class RotomSpeechListener(
         }
 
         private fun errorMessage(code: Int): String = when (code) {
-            SpeechRecognizer.ERROR_AUDIO -> "마이크 입력을 읽지 못했어-로."
-            SpeechRecognizer.ERROR_CLIENT -> "음성 인식 클라이언트가 멈췄어-로."
+            SpeechRecognizer.ERROR_AUDIO -> "지금은 마이크를 쓸 수 없어! 조금 있다가 다시 말해 줘-로!"
+            SpeechRecognizer.ERROR_CLIENT -> "앗, 듣다가 멈췄어! 버튼을 누르고 다시 말해 줘-로!"
             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                "마이크 권한이 필요해-로. 허용한 뒤 다시 눌러 줘-로."
+                "마이크가 꺼져 있어서 네 목소리가 안 들려! 어른에게 켜 달라고 하거나 글로 써 줘-로!"
             SpeechRecognizer.ERROR_NETWORK,
             SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
-            -> "네트워크 음성 인식이 실패했어-로. 한국어 오프라인 팩이 있으면 더 나아-로."
-            SpeechRecognizer.ERROR_NO_MATCH -> "찌릿… 말을 알아듣지 못했어-로."
-            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "음성 인식기가 바빠-로. 잠깐 뒤 다시 해 줘-로."
-            SpeechRecognizer.ERROR_SERVER -> "음성 인식 서버 오류야-로."
-            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "말이 들리지 않았어-로. 조금 더 가까이 말해 줘-로."
+            -> "인터넷이 잘 안 돼서 못 들었어! 조금 있다가 다시 말하거나 질문을 눌러 줘-로!"
+            SpeechRecognizer.ERROR_NO_MATCH -> "찌릿… 내가 잘 못 들었어! 다시 한번 말해 줘-로!"
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "아직 들을 준비를 하고 있어! 조금 있다가 다시 눌러 줘-로!"
+            SpeechRecognizer.ERROR_SERVER -> "앗, 지금은 말을 듣기 어려워! 조금 있다가 다시 말하거나 질문을 눌러 줘-로!"
+            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "아직 아무 말도 못 들었어! 말하고 싶을 때 버튼을 눌러 줘-로!"
             SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
             SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
-            -> "이 기기에서 한국어 음성 인식을 준비하지 못했어-로. 인터넷을 켜고 다시 말해 줘-로."
-            else -> "음성 인식 오류($code)-로."
+            -> "한국말을 들을 준비가 아직 안 됐어! 어른에게 인터넷을 켜 달라고 해 줘-로!"
+            else -> "앗, 듣다가 문제가 생겼어! 버튼을 누르고 다시 말해 줘-로!"
         }
     }
 

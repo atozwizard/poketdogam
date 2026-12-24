@@ -16,6 +16,7 @@ This module is the offline Android path for the validated PoC:
 Local audio packs (optional, not committed as binaries):
 
 - `data/local_audio/cries/{nationalDexId}.{mp3,wav,ogg,m4a}` (빌드 때 assets로 복사)
+- `data/local_audio/lines/{greet,found,register,miss,depart}.{mp3,wav,ogg,m4a}` (로토무 한마디. 없으면 내장 음성으로 말한다)
 - `app/src/main/assets/local_audio/cries/{nationalDexId}.{mp3,wav,ogg,m4a}`
 - `app/src/main/assets/local_audio/narration/{nationalDexId}.{mp3,wav,ogg,m4a}`
 - or the same paths under the app `filesDir` after on-device install/download.

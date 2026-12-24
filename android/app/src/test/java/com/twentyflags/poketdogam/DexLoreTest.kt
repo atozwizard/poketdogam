@@ -38,7 +38,7 @@ class DexLoreTest {
     @Test
     fun narrationReadsLoreBeforeBattleFacts() {
         val text = buildNarration(pikachu)
-        assertTrue(text.startsWith("찌릿! 피카츄 정보를 읽을게-로. 쥐포켓몬이야. 키는 40센티미터야. 몸무게는 6킬로그램이야. 전기를 모아 둬. 숲에 살아. 꼬리로 인사해. 타입은"))
+        assertTrue(text.startsWith("찌릿! 피카츄 이야기를 들려줄게-로! 쥐포켓몬이야. 키는 40센티미터야. 몸무게는 6킬로그램이야. 전기를 모아 둬. 숲에 살아. 꼬리로 인사해. 전기 타입이야! 땅 타입 기술에 약해! 피카츄는 아직 알려진 진화가 없어!"))
         assertFalse(text.contains("종족값"))
         assertTrue(buildNarration(pikachu.copy(lore = null)).contains("종족값 합계는 320"))
         assertFalse(buildNarration(pikachu.copy(formName = "gmax")).contains("몸무게"))

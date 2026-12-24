@@ -162,7 +162,7 @@ private fun PoketdogamApp() {
             }
         }
         loaded.onSuccess { if (detail == null) detail = it }
-            .onFailure { notice = "도감을 여는 데 실패했어-로. 저장 공간을 확인하고 앱을 다시 켜 줘!" }
+            .onFailure { notice = "도감이 잘 안 열려! 어른에게 저장 공간을 봐 달라고 하고 앱을 다시 켜 줘-로!" }
         if (screen == Screen.Choose) screen = Screen.Scan
     }
 
@@ -171,6 +171,8 @@ private fun PoketdogamApp() {
     val textToSpeech = remember { TextToSpeech(context) { ttsReady = it == TextToSpeech.SUCCESS } }
     val audioPlayer = remember { LocalAudioPlayer(context) }
     var autoNarration by remember { mutableStateOf(preferences.getBoolean("auto_narration", false)) }
+    var cheering by remember { mutableStateOf(preferences.getBoolean("rotom_cheer", true)) }
+    var greeted by rememberSaveable { mutableStateOf(false) }
     // 도감 낭독은 정해진 문장만 읽는다. 대화 모델은 RotomTalkSession이 따로 맡는다.
     val voiceController = remember(textToSpeech, audioPlayer) {
         RotomVoiceController(
@@ -183,6 +185,13 @@ private fun PoketdogamApp() {
         )
     }
     DisposableEffect(voiceController) { onDispose { voiceController.close() } }
+    // 앱을 새로 열었을 때 한 번만 인사한다. 화면이 다시 만들어질 때는 인사하지 않는다.
+    LaunchedEffect(ttsReady) {
+        if (ttsReady && !greeted) {
+            greeted = true
+            if (cheering && screen == Screen.Scan) voiceController.cheer(CheerMoment.Greet)
+        }
+    }
     DisposableEffect(textToSpeech, visualMatcher, audioPlayer) {
         onDispose {
             audioPlayer.close()
@@ -250,7 +259,7 @@ private fun PoketdogamApp() {
             keepTalking = true
             speechListener.start()
         } else {
-            answer = "마이크를 허락해 주면 말로도 물어볼 수 있어-로."
+            answer = "마이크가 꺼져 있어서 네 목소리가 안 들려! 어른에게 켜 달라고 하거나 글로 써 줘-로!"
         }
     }
     fun startListening(clearHeard: Boolean) {
@@ -295,7 +304,7 @@ private fun PoketdogamApp() {
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         hasPermission = granted
-        if (!granted) notice = "휴대폰 설정에서 카메라를 허락해 줘-로. 이름으로도 찾을 수 있어!"
+        if (!granted) notice = "카메라가 꺼져 있어서 앞이 안 보여! 어른에게 켜 달라고 하거나 이름으로 찾아 줘-로!"
     }
     val cameraController = remember {
         LifecycleCameraController(context).apply {
@@ -343,7 +352,9 @@ private fun PoketdogamApp() {
         notice = null
         focusManager.clearFocus()
         if (!keepSound) voiceController.stop()
+        val departing = next == Screen.Scan && screen in setOf(Screen.Search, Screen.Dex, Screen.Pokemon, Screen.Memory)
         screen = next
+        if (cheering && departing) voiceController.cheer(CheerMoment.Depart)
     }
 
     fun openFound(candidate: DexCandidate, from: Screen) {
@@ -357,6 +368,8 @@ private fun PoketdogamApp() {
             formId = selected.formId
             foundFrom = from
             go(Screen.Found)
+            // 이름을 검색해 연 때는 빼고, 사진으로 만났을 때만 놀란다.
+            if (cheering && from != Screen.Search) voiceController.cheer(CheerMoment.Found)
         }
     }
 
@@ -407,7 +420,7 @@ private fun PoketdogamApp() {
             if (saved == null) {
                 go(Screen.Pokemon, keepSound = true)
                 photoId = null
-                notice = "사진을 저장하지 못했어-로. 저장 공간을 확인해 줘!"
+                notice = "앗, 사진을 저장하지 못했어! 어른에게 저장 공간을 봐 달라고 해 줘-로!"
                 return@launch
             }
             photos = memoryStore.load()
@@ -441,7 +454,8 @@ private fun PoketdogamApp() {
             go(Screen.Pokemon, keepSound = true)
             notice = "${withObjectParticle(current.nameKo)} 도감에 기록했어-로!"
         }
-        if (autoNarration) voiceController.playCryThenNarration(current)
+        val narrate = { if (autoNarration) voiceController.playCryThenNarration(current) }
+        if (cheering) voiceController.cheer(CheerMoment.Register, then = narrate) else narrate()
     }
 
     fun recognize(image: File) {
@@ -462,6 +476,7 @@ private fun PoketdogamApp() {
                     openFound(best, Screen.Choose)
                 } else {
                     go(Screen.Choose)
+                    if (cheering && (found.isEmpty() || other)) voiceController.cheer(CheerMoment.Miss)
                 }
             },
             onError = { message ->
@@ -475,6 +490,8 @@ private fun PoketdogamApp() {
         if (scanInFlight || saving) return
         val target = if (photoOnly) detail else null
         scanInFlight = true
+        // 찍는 동안에는 로토무의 말이 이어지지 않게 한다.
+        voiceController.stop()
         notice = null
         clearCapture()
         takePhoto(
@@ -516,7 +533,7 @@ private fun PoketdogamApp() {
                     recognize(copied)
                 } else {
                     scanInFlight = false
-                    notice = "그 사진은 열 수 없었어-로. 다른 사진을 골라 줘!"
+                    notice = "그 사진은 내가 열 수 없어! 다른 사진을 골라 줘-로!"
                 }
             }
         }
@@ -733,6 +750,12 @@ private fun PoketdogamApp() {
                 preferences.edit { putBoolean("auto_narration", it) }
                 if (!it) voiceController.stop()
             },
+            cheering = cheering,
+            onCheering = {
+                cheering = it
+                preferences.edit { putBoolean("rotom_cheer", it) }
+                if (!it) voiceController.stop()
+            },
             modelState = talkSession.state,
             onDownloadModel = talkSession::startDownload,
             onCancelDownload = talkSession::cancelDownload,
@@ -744,7 +767,7 @@ private fun PoketdogamApp() {
                 notice = when {
                     ShareCardRenderer.share(context, count, owned) -> "자랑 카드를 만들었어-로!"
                     count <= 0 -> "먼저 포켓몬을 한 마리 등록해 줘-로."
-                    else -> "카드를 만들지 못했어-로. 저장 공간을 확인해 줘!"
+                    else -> "앗, 카드를 만들지 못했어! 어른에게 저장 공간을 봐 달라고 해 줘-로!"
                 }
                 menuOpen = false
             },
@@ -764,7 +787,7 @@ private fun PoketdogamApp() {
                         inboxDir = fieldPhotoRegistry.inboxDir(),
                         embeddingsFile = embeddingStore.storeFile(),
                     )
-                    if (!sent) notice = "보낼 새 사진이 아직 없어-로."
+                    if (!sent) notice = "보낼 새 사진이 아직 없습니다."
                 }
             },
             onClose = { menuOpen = false },
@@ -777,7 +800,7 @@ private fun PoketdogamApp() {
             text = if (question == Confirm.DeletePhoto) {
                 "지운 사진은 다시 볼 수 없어-로."
             } else {
-                "등록 기록과 사진 ${myPhotos.size}장이 함께 지워져. 다시 되돌릴 수 없어-로."
+                "등록한 기록과 사진 ${myPhotos.size}장이 모두 지워져. 지우면 되돌릴 수 없어-로."
             },
             onYes = {
                 confirm = null
@@ -826,7 +849,7 @@ private fun rotomSpeech(
     Screen.Choose -> if (candidates.isEmpty()) {
         RotomSpeech(RotomMood.Wow, "앗, 잘 안 보여!", "다시 찍거나 이름으로 찾아 줘-로.")
     } else if (notPokemon) {
-        RotomSpeech(RotomMood.Wow, "포켓몬은 아닌 것 같아!", "그래도 이 친구들을 닮았어-로!\n포켓몬이 맞으면 골라 줘-로.")
+        RotomSpeech(RotomMood.Wow, "포켓몬은 아닌 것 같아!", "그래도 이 친구들을 닮았어!\n포켓몬이 맞으면 골라 줘-로.")
     } else {
         RotomSpeech(RotomMood.Wow, "이 중에 누구야?", "비슷한 친구들을 찾았어. 맞는 친구를 골라 줘-로!")
     }
@@ -860,8 +883,8 @@ private fun foundLine(detail: DexDetail): String {
     val condition = next?.triggerValue?.takeIf(String::isNotBlank)
     return when {
         next == null -> "${detail.nameKo}! 반가워-로!"
-        condition == null -> "${detail.nameKo}! 다음 진화는 ${next.toName}-로!"
-        else -> "${detail.nameKo}! 다음 진화는 ${next.toName}야-로. ($condition)"
+        condition == null -> "${detail.nameKo}! 다음 진화는 ${RotomShortChat.withJosa(next.toName, "이야", "야")}-로!"
+        else -> "${detail.nameKo}! 다음 진화는 ${RotomShortChat.withJosa(next.toName, "이야", "야")}-로! ($condition)"
     }
 }
 
@@ -923,7 +946,7 @@ private fun TalkDialog(
                     onClick = onMic,
                 )
                 BodyText(
-                    if (listening) "지금 말하면 로토무가 듣고 대답해-로." else "버튼을 누르고 말하면 돼-로.",
+                    if (listening) "지금 말하면 내가 듣고 대답할게-로!" else "버튼을 누르고 말하면 돼-로.",
                     size = 15.sp,
                     color = RotomColors.Muted,
                 )
@@ -956,6 +979,8 @@ private fun TalkDialog(
 private fun RotomMenu(
     autoNarration: Boolean,
     onAutoNarration: (Boolean) -> Unit,
+    cheering: Boolean,
+    onCheering: (Boolean) -> Unit,
     modelState: RotomModelState,
     onDownloadModel: () -> Unit,
     onCancelDownload: () -> Unit,
@@ -972,6 +997,7 @@ private fun RotomMenu(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 SwitchRow("등록하면 바로 읽어 주기", autoNarration, "auto_narration_switch", onAutoNarration)
+                SwitchRow("로토무가 신나서 한마디 하기", cheering, "rotom_cheer_switch", onCheering)
                 OutlineButton("자랑 카드 만들기", Modifier.fillMaxWidth().testTag("share_card_button"), onClick = onShareCard)
                 // 아이가 실수로 모델 받기·지우기·사진 보내기를 누르지 않게, 어른 메뉴는 3초 동안 눌러야 열린다.
                 if (adult) {
@@ -1059,7 +1085,7 @@ private fun takePhoto(
 ) {
     val temporaryImage = newTemporaryImage(activity)
     if (temporaryImage == null) {
-        onError("사진을 저장할 자리가 부족해-로. 저장 공간을 확인해 줘!")
+        onError("사진을 넣을 자리가 모자라! 어른에게 저장 공간을 봐 달라고 해 줘-로!")
         return
     }
     val output = ImageCapture.OutputFileOptions.Builder(temporaryImage).build()
@@ -1072,13 +1098,13 @@ private fun takePhoto(
 
                 override fun onError(exception: ImageCaptureException) {
                     temporaryImage.delete()
-                    onError("사진이 안 찍혔어-로. 다시 한번 눌러 줘!")
+                    onError("앗, 내가 찰칵을 놓쳤어! 다시 한번 눌러 줘-로!")
                 }
             },
         )
     } catch (_: Exception) {
         temporaryImage.delete()
-        onError("카메라가 아직 준비 중이야-로. 잠깐 뒤에 다시 눌러 줘!")
+        onError("카메라가 아직 준비 중이야! 조금 있다가 다시 눌러 줘-로!")
     }
 }
 
@@ -1101,13 +1127,13 @@ private fun recognizePhoto(
         TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
     }.getOrElse {
         temporaryImage.delete()
-        onError("글자를 읽을 준비가 안 됐어-로. 앱을 다시 켜 줘!")
+        onError("글자를 읽을 준비가 아직 안 됐어! 앱을 껐다가 다시 켜 줘-로!")
         return
     }
     val executor = runCatching { Executors.newSingleThreadExecutor() }.getOrElse {
         recognizer.close()
         temporaryImage.delete()
-        onError("지금은 살펴볼 수 없어-로. 잠깐 뒤에 다시 찍어 줘!")
+        onError("사진을 살펴볼 준비가 아직 안 됐어! 조금 있다가 다시 찍어 줘-로!")
         return
     }
     val completed = AtomicBoolean(false)
@@ -1146,7 +1172,7 @@ private fun recognizePhoto(
                 temporaryImage.delete()
                 executor.shutdownNow()
                 closeRecognizer()
-                onError("살펴보는 데 너무 오래 걸렸어-로. 다시 찍어 줘!")
+                onError("찌릿… 내가 너무 오래 생각했어! 다시 찍어 줘-로!")
             }
         },
         SCAN_TIMEOUT_MS,

@@ -3,6 +3,7 @@ package com.twentyflags.poketdogam
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.concurrent.Executors
@@ -28,6 +29,7 @@ class RotomVoiceController(
     private val llmExecutor = Executors.newSingleThreadExecutor()
     private val brightness = RotomTtsVoice.Brightness(audioManager)
     private val playbackGeneration = AtomicInteger(0)
+    private val cheerPicker = CheerPicker()
 
     /**
      * 울음소리를 재생한 뒤 낭독(로컬 오디오 우선, 없으면 TTS)을 이어간다.
@@ -44,12 +46,37 @@ class RotomVoiceController(
         }
     }
 
+    /**
+     * [moment]에 맞는 짧은 한마디를 하고, 잠깐 쉰 뒤 [then]을 부른다.
+     * 한마디 도중 다른 소리를 시작하거나 멈추면 [then]을 부르지 않아 소리가 겹치지 않는다.
+     */
+    fun cheer(moment: CheerMoment, then: () -> Unit = {}) {
+        val token = beginPlayback()
+        fun rest() {
+            mainHandler.postDelayed({ if (isCurrent(token)) then() }, CHEER_REST_MILLIS)
+        }
+        val picked = cheerPicker.pick(
+            moment,
+            hasClip = audioPlayer.hasLine(moment.clip),
+            canSay = isTtsReady(),
+            nowMillis = SystemClock.elapsedRealtime(),
+        )
+        when (val cheer = picked) {
+            Cheer.Quiet -> then()
+            is Cheer.Clip -> audioPlayer.playLine(cheer.name) { rest() }
+            is Cheer.Say -> {
+                val lastId = RotomTtsVoice.speak(textToSpeech, cheer.text, "rotom-cheer-$token", brightness.sessionId)
+                if (lastId == null) then() else whenSpoken(lastId, token) { rest() }
+            }
+        }
+    }
+
     /** 울음소리만 들려준다. 인터넷이 안 되거나 소리를 못 찾으면 알려 준다. */
     fun playCry(detail: DexDetail) {
         val token = beginPlayback()
         audioPlayer.playCry(detail.pokemonId) { played ->
             if (!played && isCurrent(token)) {
-                mainHandler.post { onStatus("애니 울음소리 파일이 아직 없어-로.") }
+                mainHandler.post { onStatus("이 친구의 울음소리는 아직 못 구했어-로!") }
             }
         }
     }
@@ -74,12 +101,12 @@ class RotomVoiceController(
         val token = beginPlayback()
         val trimmed = text.trim()
         if (trimmed.isEmpty()) {
-            onStatus("읽을 말이 없어-로.")
+            onStatus("지금은 읽어 줄 말이 없어-로!")
             onFinished()
             return
         }
         if (!isTtsReady()) {
-            onStatus("목소리를 준비하고 있어-로. 잠깐만!")
+            onStatus("목소리를 가다듬고 있어! 잠깐만 기다려 줘-로!")
             onFinished()
             return
         }
@@ -136,7 +163,7 @@ class RotomVoiceController(
     private fun speakWithTts(detail: DexDetail, token: Int) {
         if (!isCurrent(token)) return
         if (!isTtsReady()) {
-            onStatus("목소리를 준비하고 있어-로. 잠깐만!")
+            onStatus("목소리를 가다듬고 있어! 잠깐만 기다려 줘-로!")
             return
         }
         onStatus("${detail.nameKo} 이야기를 들려줄게-로!")
@@ -185,4 +212,9 @@ class RotomVoiceController(
     }
 
     private fun isCurrent(token: Int): Boolean = playbackGeneration.get() == token
+
+    private companion object {
+        /** 한마디 뒤에 쉬는 시간. 목소리가 갑자기 바뀌는 느낌을 줄인다. */
+        const val CHEER_REST_MILLIS = 600L
+    }
 }

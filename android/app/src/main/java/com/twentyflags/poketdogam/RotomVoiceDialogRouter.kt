@@ -22,7 +22,7 @@ object RotomVoiceDialogRouter {
         if (trimmed.isEmpty()) {
             return Turn(
                 heardText = trimmed,
-                answerText = "찌릿… 말이 안 들렸어-로. 다시 한 번 말해 줘-로.",
+                answerText = "찌릿… 내가 잘 못 들었어! 다시 한번 말해 줘-로!",
                 facet = RotomShortChat.Facet.Unknown,
             )
         }

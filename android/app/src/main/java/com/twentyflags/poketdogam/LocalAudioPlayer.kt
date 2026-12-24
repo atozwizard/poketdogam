@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   게임 기계음(PokeAPI latest)은 쓰지 않는다. 일본·한국 애니 울음소리는
  *   개인용 로컬 팩에 파일이 있을 때만 들린다.
  * - 낭독: assets/filesDir `local_audio/narration/{id}.*` (없으면 호출 측 TTS)
+ * - 로토무 한마디: assets/filesDir `local_audio/lines/{이름}.*` (없으면 호출 측 TTS)
  */
 class LocalAudioPlayer(private val context: Context) : AutoCloseable {
     private var player: MediaPlayer? = null
@@ -52,6 +53,19 @@ class LocalAudioPlayer(private val context: Context) : AutoCloseable {
     /** 로컬 울음소리 파일이 assets 또는 filesDir에 있는지 확인한다. */
     fun hasLocalCry(pokemonId: Int): Boolean =
         resolveLocalAudio(pokemonId, KIND_CRIES) != null
+
+    /** 로토무 한마디 소리 파일이 있는지 확인한다. [name]은 [CheerMoment.clip]이다. */
+    fun hasLine(name: String): Boolean = findAudio("$KIND_LINES/$name") != null
+
+    /** 로토무 한마디를 재생한다. 파일이 없거나 재생에 실패하면 [onFinished]에 false를 전달한다. */
+    fun playLine(name: String, onFinished: (Boolean) -> Unit = {}) {
+        val local = findAudio("$KIND_LINES/$name")
+        if (local == null) {
+            onFinished(false)
+            return
+        }
+        playSource(local, onFinished)
+    }
 
     fun stop() {
         runCatching { player?.stop() }
@@ -106,8 +120,13 @@ class LocalAudioPlayer(private val context: Context) : AutoCloseable {
 
     private fun resolveLocalAudio(pokemonId: Int, kind: String): AudioSource? {
         if (pokemonId < 1 || pokemonId > MAX_NATIONAL_DEX_ID) return null
+        return findAudio("$kind/$pokemonId")
+    }
+
+    /** 확장자를 뺀 [path]로 앱에 든 파일을 먼저 찾고, 없으면 기기 저장소에서 찾는다. */
+    private fun findAudio(path: String): AudioSource? {
         for (ext in AUDIO_EXTENSIONS) {
-            val relative = "local_audio/$kind/$pokemonId$ext"
+            val relative = "local_audio/$path$ext"
             if (assetExists(relative)) {
                 return AudioSource.Asset(relative)
             }
@@ -133,6 +152,7 @@ class LocalAudioPlayer(private val context: Context) : AutoCloseable {
         const val MAX_NATIONAL_DEX_ID = 1025
         private const val KIND_CRIES = "cries"
         private const val KIND_NARRATION = "narration"
+        private const val KIND_LINES = "lines"
         private val AUDIO_EXTENSIONS = listOf(".mp3", ".wav", ".ogg", ".m4a")
     }
 }

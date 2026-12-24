@@ -140,7 +140,7 @@ val syncVerifiedDex = tasks.register<Sync>("syncVerifiedDex") {
 val syncLocalAudio = tasks.register<Sync>("syncLocalAudio") {
     val pack = rootProject.projectDir.resolve("../data/local_audio")
     from(pack) {
-        include("cries/**", "narration/**")
+        include("cries/**", "narration/**", "lines/**")
         // 플레이어는 assets/local_audio/cries/{id} 를 읽는다. 팩 루트를 그대로 복사하면 cries/만 남아 재생되지 않는다.
         into("local_audio")
     }

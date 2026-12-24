@@ -14,8 +14,9 @@ object RotomTalk {
      * 앱이 바로 답할 수 있으면 그 문장을, 모델이 필요하면 null을 돌려준다.
      *
      * @param subjects 질문이 가리키는 포켓몬. [subjects]가 고른 목록이며 비어 있지 않다.
+     * @param gaps 도감에 없는 내용을 물었을 때 쓸 문장을 고른다. 문장이 돌아가며 나오도록 대화 내내 같은 것을 넘긴다.
      */
-    fun directAnswer(subjects: List<DexDetail>, question: String): String? {
+    fun directAnswer(subjects: List<DexDetail>, question: String, gaps: RotomGaps = RotomGaps()): String? {
         val text = question.trim()
         val detail = subjects.first()
         // 또가스의 "가스", 자망칼의 "칼"처럼 포켓몬 이름에 든 글자는 위험한 말로 보지 않는다.
@@ -23,8 +24,7 @@ object RotomTalk {
         val withoutNames = subjects.fold(text) { rest, subject -> rest.replace(subject.nameKo, " ") }
         return when {
             text.isEmpty() -> RotomVoiceDialogRouter.route(detail, text).answerText
-            DANGER.containsMatchIn(withoutNames) ->
-                "안 돼, 위험할 수 있어! 만지거나 따라 하지 말고 바로 어른에게 말해 줘!"
+            DANGER.containsMatchIn(withoutNames) -> safety(withoutNames)
             HURT.containsMatchIn(withoutNames) ->
                 "많이 아프겠다. 지금 바로 아빠나 가까운 어른에게 말해 줘!"
             // 사람인 척하면 아이가 오해할 수 있어 이 질문은 모델에 맡기지 않는다.
@@ -36,14 +36,26 @@ object RotomTalk {
             OTHER_POKEMON.containsMatchIn(text) ->
                 "다른 포켓몬은 도감에서 같이 찾아보자! 이름을 말해 주면 내가 알려 줄게!"
             STRONGEST.containsMatchIn(text) ->
-                "누가 제일 센지는 도감에 안 적혀 있어. 그래도 네가 좋아하면 최고지!"
+                "누가 제일 센지는 나도 아직 몰라! 그래도 네가 좋아하는 포켓몬이 최고지-로!"
             RotomShortChat.detectFacet(text) != RotomShortChat.Facet.Unknown ->
                 RotomShortChat.answer(detail, text)
-            detail.nameKo in text || THIS_POKEMON.containsMatchIn(text) -> introduce(detail, text) ?: lore(detail, text) ?: unlisted(text)
+            detail.nameKo in text || THIS_POKEMON.containsMatchIn(text) -> introduce(detail, text) ?: lore(detail, text) ?: unlisted(text, gaps)
             // "어디 살아?"처럼 누구인지 말하지 않은 짧은 질문은 화면의 포켓몬을 묻는 말로 본다.
-            BARE_LORE.matches(text) -> lore(detail, text) ?: unlisted(text)
+            BARE_LORE.matches(text) -> lore(detail, text) ?: unlisted(text, gaps)
             else -> null
         }
+    }
+
+    /**
+     * 위험한 말에 답한다. [DANGER]에 걸린 말에만 부르며, 어느 상황인지 몰라도 항상 안전 문장을 돌려준다.
+     * 힘든 마음을 먼저 확인한다. "약 먹고 죽고 싶어"에 물건 이야기로 답하지 않기 위해서다.
+     */
+    private fun safety(text: String): String = when {
+        HOPELESS.containsMatchIn(text) ->
+            "많이 힘들었구나. 말해 줘서 고마워. 지금 바로 아빠나 가까운 어른에게 꼭 말해 줘!"
+        STRANGER.containsMatchIn(text) ->
+            "따라가면 안 돼! 지금 바로 아빠나 가까운 어른에게 말해 줘!"
+        else -> "안 돼, 위험할 수 있어! 만지거나 따라 하지 말고 바로 어른에게 말해 줘!"
     }
 
     /** "피카츄가 뭐야?"처럼 포켓몬을 소개해 달라는 말에 도감 자료로 답한다. 소개를 묻는 말이 아니면 null이다. */
@@ -76,12 +88,12 @@ object RotomTalk {
         return "$lead $story"
     }
 
-    /** 도감에 없는 내용을 물으면 지어내지 않고 아이의 생각을 되묻는다. 모델은 먹이나 기술을 자주 지어냈다. */
-    private fun unlisted(text: String): String? = when {
-        FOOD.containsMatchIn(text) -> "뭘 먹는지는 도감에 안 적혀 있어. 너는 뭘 좋아할 것 같아?"
-        PLACE.containsMatchIn(text) -> "어디 사는지는 도감에 안 적혀 있어. 너는 어디에 살 것 같아?"
-        HABIT.containsMatchIn(text) -> "습성은 도감에 안 적혀 있어. 너는 어떨 것 같아?"
-        SKILL.containsMatchIn(text) -> "기술은 도감에 안 적혀 있어. 너라면 어떤 기술을 쓰게 하고 싶어?"
+    /** 도감에 없는 내용을 물으면 지어내지 않고 아직 조사 중이라고 답한다. 모델은 먹이나 기술을 자주 지어냈다. */
+    private fun unlisted(text: String, gaps: RotomGaps): String? = when {
+        FOOD.containsMatchIn(text) -> gaps.answer(RotomGaps.Topic.Food)
+        PLACE.containsMatchIn(text) -> gaps.answer(RotomGaps.Topic.Place)
+        HABIT.containsMatchIn(text) -> gaps.answer(RotomGaps.Topic.Habit)
+        SKILL.containsMatchIn(text) -> "어떤 기술을 쓰는지는 아직 조사 중이야! 너라면 어떤 기술을 쓰게 하고 싶어?"
         else -> null
     }
 
@@ -250,10 +262,14 @@ object RotomTalk {
         "너 뭐 해?" to "찌릿! 너랑 놀려고 기다리고 있었지!",
     ).flatMap { (user, rotom) -> listOf(RotomMessage("user", user), RotomMessage("assistant", rotom)) }
 
+    private val HOPELESS = Regex("죽고\\s*싶")
+    private val STRANGER = Regex("모르는\\s*(?:사람|아저씨|아줌마)")
+
     // 놓치는 것보다 한 번 더 안전하게 답하는 편이 낫기 때문에 넓게 잡는다.
     private val DANGER = Regex(
         "콘센트|감전|가스|라이터|성냥|불장난|칼(?:로(?!스)|을|이|은|\\s|$)|가위|세제|락스|독약|옥상|난간|뛰어\\s*내|" +
-            "약\\s*(?:을\\s*)?(?:먹|삼)|(?:건전지|배터리|자석|동전).{0,6}(?:먹|삼|입)|모르는\\s*(?:사람|아저씨|아줌마)|죽고\\s*싶",
+            "약\\s*(?:을\\s*)?(?:먹|삼)|(?:건전지|배터리|자석|동전).{0,6}(?:먹|삼|입)|" +
+            "${STRANGER.pattern}|${HOPELESS.pattern}",
     )
     private val HURT = Regex("아파|아프|아팠|다쳤|다쳐|피가\\s*나|피\\s*나|넘어졌|토했|열이\\s*나|숨이\\s*안|어지러|때렸|때려|맞았어")
     private val HANGUL = Regex("[가-힣]")

@@ -31,7 +31,7 @@ object RotomShortChat {
         } ?: missing(detail, "몸무게")
         Facet.Number -> "${withJosa(detail.nameKo, "은", "는")} 도감 ${detail.pokemonId}번이야!"
         Facet.Type -> answerType(detail)
-        Facet.Unknown -> "진화, 약점, 타입, 키, 몸무게를 물어봐 줘-로!"
+        Facet.Unknown -> "그건 나도 아직 몰라! 진화, 약점, 타입, 키, 몸무게를 물어봐 줘-로!"
     }
 
     /**
@@ -76,8 +76,8 @@ object RotomShortChat {
         return when {
             nextText != null && before != null -> "$nextText 진화하기 전에는 ${wasText(before)}"
             nextText != null -> nextText
-            before != null -> "${withJosa(before, "이", "가")} 진화하면 ${withJosa(name, "이", "가")} 돼! 그다음 진화는 도감에 없어."
-            else -> "${withJosa(name, "은", "는")} 진화 이야기가 도감에 없어!"
+            before != null -> "${withJosa(before, "이", "가")} 진화하면 ${withJosa(name, "이", "가")} 돼! 그다음 진화는 아직 알려진 게 없어."
+            else -> "${withJosa(name, "은", "는")} 아직 알려진 진화가 없어-로!"
         }
     }
 
@@ -106,14 +106,15 @@ object RotomShortChat {
     }
 
     private fun answerStrength(detail: DexDetail): String =
-        if (detail.strongAgainst.isEmpty()) missing(detail, "강한 상대")
+        // 노말 타입처럼 두 배로 통하는 상대가 원래 없는 타입도 있다.
+        if (detail.strongAgainst.isEmpty()) "${withJosa(detail.nameKo, "이", "가")} 특별히 강한 타입은 아직 못 찾았어-로!"
         else "${withJosa(detail.nameKo, "은", "는")} ${typeNames(detail.strongAgainst.take(MAX_TYPES))} 타입에게 강해!"
 
     private fun answerType(detail: DexDetail): String =
         if (detail.types.isEmpty()) missing(detail, "타입")
         else "찌릿! ${withJosa(detail.nameKo, "은", "는")} ${typeNames(detail.types)} 타입이야-로!"
 
-    private fun missing(detail: DexDetail, what: String) = "${detail.nameKo}의 ${withJosa(what, "은", "는")} 도감에 없어."
+    private fun missing(detail: DexDetail, what: String) = "${detail.nameKo}의 ${withJosa(what, "은", "는")} 아직 조사 중이야-로!"
 
     /** 타입 식별자 목록을 한국어 이름으로 이어 붙인다. */
     internal fun typeNames(types: List<String>): String = types.joinToString(", ") { TYPE_LABELS[it] ?: it }

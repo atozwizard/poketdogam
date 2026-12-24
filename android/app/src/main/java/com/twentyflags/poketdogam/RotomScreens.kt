@@ -437,7 +437,7 @@ fun SearchScreen(
             }
         }
         if (results != null && results.isEmpty()) {
-            item { BodyText("그런 이름은 못 찾았어-로. 글자를 다시 확인해 줘!", size = 16.sp) }
+            item { BodyText("그 이름은 내가 못 찾았어! 앞 글자만 적어서 다시 찾아볼까-로?", size = 16.sp) }
         }
         items(results.orEmpty()) { CandidateRow(it, onPick) }
     }
@@ -1059,7 +1059,7 @@ private fun LoreFacts(detail: DexDetail) {
         if (lore == null) return@Column
         BodyText("몸 색깔은 ${lore.color} · ${lore.genderText()}")
         if (isRegionalForm(detail.formName)) {
-            BodyText("아래 이야기는 기본 모습의 이야기야.", size = 13.sp, color = RotomColors.Muted)
+            BodyText("아래는 기본 모습의 이야기야.", size = 13.sp, color = RotomColors.Muted)
         }
         lore.sections().forEach { (label, text) ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1089,7 +1089,7 @@ private fun FormFacts(detail: DexDetail, onSelectForm: (String) -> Unit) {
     speciesFormNote(detail.pokemonId)?.let { BodyText(it, size = 13.sp, color = RotomColors.Muted) }
     if (detail.forms.size <= 1) return
     BodyText("다른 모습", bold = true)
-    BodyText("누르면 그 모습의 타입, 키, 몸무게, 종족값으로 바뀐다.", size = 13.sp, color = RotomColors.Muted)
+    BodyText("누르면 그 모습의 타입, 키, 몸무게, 종족값을 보여 줄게-로!", size = 13.sp, color = RotomColors.Muted)
     detail.forms.forEach { form ->
         val chosen = form.formId == detail.formId
         val label = formLabel(form.formName, detail.pokemonId, detail.nameKo).ifEmpty { "기본 모습" }

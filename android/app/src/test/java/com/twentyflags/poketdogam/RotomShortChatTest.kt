@@ -58,7 +58,7 @@ class RotomShortChatTest {
             "타입은?" to "찌릿! 피카츄는 전기 타입이야-로!",
         )
         expected.forEach { (question, answer) -> assertEquals(answer, RotomShortChat.answer(detail, question)) }
-        assertEquals("피카츄의 키는 도감에 없어.", RotomShortChat.answer(sampleDetail(), "키는?"))
+        assertEquals("피카츄의 키는 아직 조사 중이야-로!", RotomShortChat.answer(sampleDetail(), "키는?"))
     }
 
     @Test

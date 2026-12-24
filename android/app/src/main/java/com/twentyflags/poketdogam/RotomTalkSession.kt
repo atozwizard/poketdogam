@@ -45,6 +45,9 @@ class RotomTalkSession(
     /** 바로 앞에서 이야기한 포켓몬. "몸무게는?"처럼 이름 없이 이어 묻는 말에 쓴다. */
     private var lastSubject: DexDetail? = null
 
+    /** 도감에 없는 내용을 물었을 때의 답과, 이어지는 아이의 짐작을 맡는다. */
+    private val gaps = RotomGaps()
+
     /** 질문이나 화면이 바뀌면 커진다. 늦게 도착한 예전 답을 버리는 데 쓴다. */
     @Volatile private var turn = 0
 
@@ -80,13 +83,19 @@ class RotomTalkSession(
         val current = ++turn
         server?.cancel()
         val subjects = RotomTalk.subjects(lastSubject ?: detail, detailsByName(RotomTalk.nameCandidates(question)), detail)
+        gaps.nextTurn()
+        val direct = RotomTalk.directAnswer(subjects, question, gaps)
+        if (direct == null) {
+            // "잉어킹을 먹을 것 같아"처럼 짐작에 다른 이름이 나와도 이야기하던 포켓몬을 바꾸지 않는다.
+            gaps.replyToGuess(question.trim())?.let { return onAnswer(it, true) }
+        }
         lastSubject = subjects.first()
-        RotomTalk.directAnswer(subjects, question)?.let { return onAnswer(it, true) }
+        if (direct != null) return onAnswer(direct, true)
         val running = server
         if (running == null) {
             onAnswer(
                 if (state is RotomModelState.Unsupported) RotomShortChat.answer(subjects.first(), question)
-                else "자유롭게 이야기하려면 어른 메뉴에서 대화 모델을 먼저 받아 줘-로. 진화, 약점, 타입, 키, 몸무게는 지금도 답할 수 있어!",
+                else "그 이야기는 아직 준비 중이야! 어른에게 어른 메뉴에서 대화 모델을 받아 달라고 해 줘. 진화, 약점, 타입, 키, 몸무게는 지금도 알려 줄 수 있어-로!",
                 true,
             )
             return
@@ -105,7 +114,7 @@ class RotomTalkSession(
                     history += RotomMessage("assistant", answer)
                     RotomTalk.trimHistory(history)
                 }
-                onAnswer(answer ?: "찌릿… 지금은 대답을 만들지 못했어-로. 다시 물어봐 줘!", true)
+                onAnswer(answer ?: "찌릿… 생각하다가 말이 꼬였어! 다시 한번 물어봐 줘-로!", true)
             }
         }
     }
@@ -115,6 +124,7 @@ class RotomTalkSession(
         turn++
         history.clear()
         lastSubject = null
+        gaps.forget()
         val closing = server ?: return
         server = null
         closing.cancel()
