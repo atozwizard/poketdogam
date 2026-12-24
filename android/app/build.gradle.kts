@@ -70,15 +70,17 @@ android {
 
 /**
  * 원본 도감 DB에서 앱이 조회하는 표와 색인만 골라 작은 DB를 만든다.
+ * 습성·사는 곳 같은 도감 글(dex_lore.tsv)도 함께 넣는다.
  * 원본은 읽기 전용으로 연다. 필요한 표가 없거나 비어 있으면 빌드가 실패한다.
  */
 val buildAppDex = tasks.register<Exec>("buildAppDex") {
     val script = rootProject.projectDir.resolve("../scripts/build_android_dex.py")
     val sourceDex = rootProject.projectDir.resolve("../data/dex.sqlite")
     val appDex = layout.buildDirectory.file("generated/appDex/dex.sqlite").get().asFile
-    inputs.files(script, sourceDex)
+    val lore = rootProject.projectDir.resolve("../data/dex_lore.tsv")
+    inputs.files(script, sourceDex, lore)
     outputs.file(appDex)
-    commandLine("python3", script.path, sourceDex.path, appDex.path)
+    commandLine("python3", script.path, sourceDex.path, appDex.path, lore.path)
 }
 
 /**

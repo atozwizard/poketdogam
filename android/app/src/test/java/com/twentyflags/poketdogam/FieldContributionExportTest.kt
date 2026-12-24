@@ -44,6 +44,18 @@ class FieldContributionExportTest {
     }
 
     @Test
+    fun clearSharedRemovesOnlyPhotoBundles() {
+        val share = temporaryFolder.newFolder("share")
+        listOf("field_inbox_1.zip", "field_share_0_25_field_1.jpg", "rotom_card.png").forEach {
+            File(share, it).writeText("x")
+        }
+
+        FieldContributionExport.clearShared(share)
+
+        assertEquals(listOf("rotom_card.png"), share.list().orEmpty().toList())
+    }
+
+    @Test
     fun zipFileNameUsesTimestamp() {
         assertEquals("field_inbox_1734400000000.zip", FieldContributionExport.zipFileName(1_734_400_000_000L))
     }

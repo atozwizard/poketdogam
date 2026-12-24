@@ -57,6 +57,10 @@ data class DexDetail(
     val heightM: Double? = null,
     val weightKg: Double? = null,
     val forms: List<FormSummary> = emptyList(),
+    /** 이 포켓몬의 타입으로 공격할 때 효과가 큰 상대 타입. */
+    val strongAgainst: List<String> = emptyList(),
+    /** 분류, 습성, 사는 곳 같은 도감 글. 자료가 없으면 null이다. */
+    val lore: DexLore? = null,
 )
 
 class DexRepository(private val context: Context) {
@@ -318,6 +322,31 @@ class DexRepository(private val context: Context) {
                 heightM = if (cursor.isNull(16)) null else cursor.getDouble(16),
                 weightKg = if (cursor.isNull(17)) null else cursor.getDouble(17),
                 forms = formsOf(pokemonId),
+                strongAgainst = strongAgainst(types),
+                lore = lore(pokemonId),
+            )
+        }
+    }
+
+    /** 한 종의 도감 글을 읽는다. 자료가 없는 칸은 null로 둔다. */
+    private fun lore(pokemonId: Int): DexLore? {
+        val sql = """
+            select genus, habit, place, food, fun_fact, color, gender_rate, rarity
+            from pokemon_lore
+            where pokemon_id = ?
+        """.trimIndent()
+        return database.rawQuery(sql, arrayOf(pokemonId.toString())).use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            fun text(column: Int) = if (cursor.isNull(column)) null else cursor.getString(column)
+            DexLore(
+                genus = cursor.getString(0),
+                habit = text(1),
+                place = text(2),
+                food = text(3),
+                funFact = text(4),
+                color = cursor.getString(5),
+                genderRate = cursor.getInt(6),
+                rarity = text(7),
             )
         }
     }
@@ -361,6 +390,30 @@ class DexRepository(private val context: Context) {
             }
         }
     }
+
+    /**
+     * 대화에 나온 이름으로 기본 모습의 상세를 찾는다. 이름이 정확히 같은 종만 찾으며 [names] 순서를 지킨다.
+     */
+    fun detailsByName(names: List<String>): List<DexDetail> {
+        if (names.isEmpty()) return emptyList()
+        val sql = """
+            select s.name_ko, f.form_id
+            from pokemon_species s
+            join pokemon_forms f on f.pokemon_id = s.pokemon_id and f.form_name = 'base'
+            where s.pokemon_id between 1 and 1025 and s.name_ko in (${names.joinToString(",") { "?" }})
+        """.trimIndent()
+        val found = database.rawQuery(sql, names.toTypedArray()).use { cursor ->
+            buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getString(1)) }
+        }
+        return names.distinct().mapNotNull { found[it] }.mapNotNull(::detail)
+    }
+
+    private fun strongAgainst(attackTypes: List<String>): List<String> = attackTypes.flatMap { attackType ->
+        database.rawQuery(
+            "select defense_type from type_chart where attack_type = ? and multiplier > 1 order by defense_type",
+            arrayOf(attackType),
+        ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
+    }.distinct()
 
     private fun typeMatchups(defenseTypes: List<String>): List<TypeMatchup> {
         if (defenseTypes.isEmpty()) return emptyList()

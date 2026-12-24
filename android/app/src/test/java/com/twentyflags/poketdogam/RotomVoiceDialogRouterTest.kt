@@ -20,7 +20,7 @@ class RotomVoiceDialogRouterTest {
         )
         val turn = RotomVoiceDialogRouter.route(detail, "진화는 어떻게 돼?")
         assertEquals(RotomShortChat.Facet.Evolution, turn.facet)
-        assertTrue(turn.answerText.contains("피츄→피카츄"))
+        assertTrue(turn.answerText.contains("피츄가 진화하면 피카츄가 돼"))
     }
 
     @Test

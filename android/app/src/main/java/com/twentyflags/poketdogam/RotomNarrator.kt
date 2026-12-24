@@ -21,8 +21,13 @@ private val typeLabels = mapOf(
     "fairy" to "페어리",
 )
 
+/**
+ * 도감 자료를 소리로 읽을 글로 만든다. 습성과 사는 곳 같은 도감 글을 먼저 읽고 타입, 약점, 진화를 읽는다.
+ * 숫자뿐인 종족값 합계는 도감 글이 없을 때만 읽는다.
+ */
 fun buildNarration(detail: DexDetail): String {
-    val form = if (detail.formName == "base") "" else " ${detail.formName} 폼"
+    // "gmax 폼"처럼 영어 이름을 읽지 않도록 화면과 같은 한국어 모습 이름을 쓴다.
+    val form = formLabel(detail.formName, detail.pokemonId, detail.nameKo).let { if (it.isEmpty()) "" else " $it" }
     val typeText = detail.types.joinToString("과 ") { typeLabels[it] ?: it }
     val weaknessText = detail.weaknesses
         .take(5)
@@ -38,11 +43,26 @@ fun buildNarration(detail: DexDetail): String {
     val bst = detail.stats["합계"]
     return buildString {
         append("찌릿! ${detail.nameKo}$form 정보를 읽을게-로. ")
+        append(loreNarration(detail))
         if (typeText.isNotBlank()) append("타입은 ${typeText}. ")
         append("약점은 ${weaknessText}. ")
         append("진화는 ${evolutionText}. ")
-        if (bst != null) append("종족값 합계는 ${bst}. ")
-        append("지금 고른 폼 기준이야.")
+        if (bst != null && detail.lore == null) append("종족값 합계는 ${bst}. ")
+        append("지금 고른 모습 기준이야.")
+    }
+}
+
+/** 분류, 키와 몸무게, 습성, 사는 곳, 먹이, 재미있는 이야기를 읽을 글. 도감 글이 없으면 빈 문자열이다. */
+private fun loreNarration(detail: DexDetail): String {
+    val lore = detail.lore ?: return ""
+    return buildString {
+        append("${lore.genus}이야. ")
+        detail.heightM?.let { append("키는 ${RotomShortChat.heightText(it)}야. ") }
+        // 거다이맥스의 몸무게는 도감에 정해진 값이 없어 읽지 않는다.
+        detail.weightKg?.takeIf { detail.formName !in RotomTalk.UNKNOWN_WEIGHT_FORMS }
+            ?.let { append("몸무게는 ${RotomShortChat.numberText(it)}킬로그램이야. ") }
+        if (isRegionalForm(detail.formName)) append("기본 모습의 이야기를 들려줄게. ")
+        lore.sections().forEach { (_, text) -> append("$text ") }
     }
 }
 

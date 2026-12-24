@@ -34,7 +34,7 @@ class RotomTtsVoiceTest {
         )
         assertEquals(listOf(false, true, false, true), pieces.map { it.ending })
         assertEquals(listOf("세로-로봇 이야기"), RotomTtsVoice.pieces("세로-로봇 이야기").map { it.text })
-        assertEquals(1.14f, RotomTtsVoice.PITCH)
-        assertEquals(1.06f, RotomTtsVoice.SPEECH_RATE)
+        assertEquals(1.38f, RotomTtsVoice.PITCH)
+        assertEquals(1.14f, RotomTtsVoice.SPEECH_RATE)
     }
 }

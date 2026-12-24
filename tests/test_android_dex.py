@@ -7,7 +7,14 @@ import sqlite3
 import tempfile
 import unittest
 
-from scripts.build_android_dex import APP_TABLES, AppDexError, build_app_dex
+from scripts.build_android_dex import (
+    APP_TABLES,
+    LORE_SOURCE,
+    LORE_TABLE,
+    AppDexError,
+    build_app_dex,
+    read_lore,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -63,7 +70,7 @@ class AndroidDexTest(unittest.TestCase):
             for sql in _app_sql()
             for table in re.findall(r"\b(?:from|join)\s+([a-z_0-9]+)", sql)
         }
-        self.assertEqual(used, set(APP_TABLES))
+        self.assertEqual(used, {*APP_TABLES, LORE_TABLE})
 
     def test_every_species_and_form_gives_same_app_query_result(self) -> None:
         before = _file_hash(SOURCE)
@@ -99,8 +106,14 @@ class AndroidDexTest(unittest.TestCase):
             check(match, (alias, alias, alias, alias, alias[:2], alias[-2:], 5))
         for generation in range(1, 10):
             check(_find_sql("where s.generation = ?"), (generation,))
-        for defense_type in types:
-            check(_find_sql("from type_chart"), (defense_type,))
+        # 상성표는 약점을 찾을 때와 강한 상대를 찾을 때 서로 다른 조건으로 읽는다.
+        weakness, strength = _find_sql("where defense_type = ?"), _find_sql("where attack_type = ?")
+        for type_name in types:
+            check(weakness, (type_name,))
+            check(strength, (type_name,))
+        by_name = re.sub(r"in \(\$\{.*\}\)", "in (?)", _find_sql("s.name_ko in ("))
+        for name_ko, _ in names:
+            check(by_name, (name_ko,))
         forms_of = _find_sql("where f.pokemon_id = ?")
         for pokemon_id in range(1, 1026):
             check(forms_of, (pokemon_id,))
@@ -110,6 +123,42 @@ class AndroidDexTest(unittest.TestCase):
             with self.subTest(statement=statement):
                 with self.assertRaises(AppDexError):
                     build_app_dex(self._broken_source(statement), self.output)
+                self.assertFalse(self.output.exists())
+
+    def test_lore_reaches_app_query_for_every_species(self) -> None:
+        build_app_dex(SOURCE, self.output)
+        bundled = self._open(self.output)
+        sql = _find_sql("from pokemon_lore")
+        for row in read_lore(LORE_SOURCE):
+            self.assertEqual(bundled.execute(sql, (row[0],)).fetchall(), [row[1:]])
+        # 원본 도감 DB의 구조는 그대로 둔다.
+        tables = {row[0] for row in self._open(SOURCE).execute("select name from sqlite_master")}
+        self.assertNotIn(LORE_TABLE, tables)
+
+    def test_lore_text_is_easy_to_read_aloud(self) -> None:
+        for number, genus, *texts, _color, _gender, _rarity in read_lore(LORE_SOURCE):
+            with self.subTest(number=number):
+                self.assertRegex(genus, r"[가-힣A]포켓몬$")
+                self.assertTrue(any(texts), "도감 글이 하나도 없습니다.")
+                for text in filter(None, texts):
+                    # 소리로도 읽으므로 기호와 영어를 쓰지 않고, 문장을 끝까지 적는다.
+                    self.assertRegex(text, r"^[가-힣0-9 ,.?!]+[.?!]$")
+                    self.assertLessEqual(len(text), 110)
+
+    def test_broken_lore_fails_and_leaves_no_output(self) -> None:
+        lines = LORE_SOURCE.read_text(encoding="utf-8").splitlines()
+        broken = {
+            "마지막 종이 없음": lines[:-1],
+            "번호가 겹침": [*lines[:2], lines[1], *lines[3:]],
+            "칸이 모자람": [*lines[:1], lines[1].rsplit("\t", 1)[0], *lines[2:]],
+            "칸 이름이 다름": [lines[0].replace("habit", "habits"), *lines[1:]],
+        }
+        path = self.output.with_name("lore.tsv")
+        for name, content in broken.items():
+            with self.subTest(name=name):
+                path.write_text("\n".join(content) + "\n", encoding="utf-8")
+                with self.assertRaises(AppDexError):
+                    build_app_dex(SOURCE, self.output, path)
                 self.assertFalse(self.output.exists())
 
     def test_missing_source_fails(self) -> None:

@@ -52,16 +52,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -303,25 +298,8 @@ private fun ScanFrame(analyzing: Boolean) {
             val y = top + (bottom - top) * sweep
             drawLine(Color(0x5519C2D1), Offset(left, y), Offset(right, y), 18.dp.toPx())
             drawLine(Color(0xFF6FF2FF), Offset(left, y), Offset(right, y), 4.dp.toPx())
-        } else {
-            drawNameBand(Rect(left, top, right, bottom))
         }
     }
-}
-
-/**
- * 카드 이름을 맞출 위치를 옅은 점선으로 알려 준다. 사진을 가리지 않도록 글자는 넣지 않는다.
- * 위치 비율은 웹의 이름 띠(왼쪽 10%, 위 8%, 너비 80%, 높이 18%)와 같고, 기준은 조준 칸 [frame] 안쪽이다.
- */
-private fun DrawScope.drawNameBand(frame: Rect) {
-    val dash = 6.dp.toPx()
-    drawRoundRect(
-        color = Color.White.copy(alpha = 0.5f),
-        topLeft = Offset(frame.left + frame.width * 0.10f, frame.top + frame.height * 0.08f),
-        size = Size(frame.width * 0.80f, frame.height * 0.18f),
-        cornerRadius = CornerRadius(12.dp.toPx()),
-        style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
-    )
 }
 
 @Composable
@@ -544,7 +522,7 @@ fun FoundScreen(
                     detail.types.forEach { TypeChip(it, if (detail.types.size == 1) " 타입" else "") }
                 }
                 WeaknessRow(detail)
-                FormFacts(detail, onSelectForm)
+                // 모습이 많은 포켓몬도 등록 버튼이 바로 보이도록, 다른 모습 목록은 버튼 아래에 둔다.
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     OutlineButton("울음소리", Modifier.weight(1f).testTag("cry_button"), RotomIcons.SOUND, onClick = onCry)
                     OutlineButton("로토무와 대화", Modifier.weight(1f).testTag("talk_button"), RotomIcons.CHAT, onClick = onTalk)
@@ -569,6 +547,8 @@ fun FoundScreen(
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                         .testTag("not_this_button"),
                 )
+                LoreFacts(detail)
+                FormFacts(detail, onSelectForm)
             }
         }
     }
@@ -1041,6 +1021,9 @@ private fun ColumnScope.PokemonFacts(
             TitleText("포켓몬 정보", 19.sp, Modifier.weight(1f))
             detail.types.forEach { TypeChip(it) }
         }
+        // 아이가 도감답게 읽도록 습성과 사는 곳을 먼저, 능력치를 나중에 보여 준다.
+        LoreFacts(detail)
+        EvolutionFacts(detail)
         WeaknessRow(detail)
         FormFacts(detail, onSelectForm)
         detail.stats.forEach { (label, value) ->
@@ -1056,13 +1039,6 @@ private fun ColumnScope.PokemonFacts(
                 BodyText(value.toString(), Modifier.weight(0.15f), bold = true, align = TextAlign.End)
             }
         }
-        if (detail.evolutions.isNotEmpty()) {
-            BodyText("진화", bold = true)
-            detail.evolutions.take(8).forEach { evolution ->
-                val condition = evolution.triggerValue?.takeIf(String::isNotBlank)?.let { " ($it)" }.orEmpty()
-                BodyText("${evolution.fromName} → ${evolution.toName}$condition")
-            }
-        }
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             OutlineButton("울음소리", Modifier.weight(1f), RotomIcons.SOUND, onClick = onCry)
             OutlineButton("설명 듣기", Modifier.weight(1f).testTag("speak_button"), RotomIcons.SOUND, onClick = onNarrate)
@@ -1071,15 +1047,45 @@ private fun ColumnScope.PokemonFacts(
     }
 }
 
-/** 키·몸무게와 같은 번호의 다른 모습을 보여 준다. 누르면 그 모습의 타입과 크기로 바꾼다. */
+/** 분류, 키와 몸무게, 습성, 사는 곳, 먹이, 재미있는 이야기를 보여 준다. 자료가 없는 항목은 뺀다. */
+@Composable
+private fun LoreFacts(detail: DexDetail) {
+    val size = detail.forms.firstOrNull { it.formId == detail.formId }
+        ?.let { listOfNotNull(heightText(it), weightText(it)).joinToString(" · ") }.orEmpty()
+    val lore = detail.lore
+    Column(Modifier.fillMaxWidth().testTag("lore_facts"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (lore != null) TitleText(listOfNotNull(lore.genus, lore.rarityText()).joinToString(" · "), 17.sp)
+        if (size.isNotEmpty()) BodyText(size, bold = true)
+        if (lore == null) return@Column
+        BodyText("몸 색깔은 ${lore.color} · ${lore.genderText()}")
+        if (isRegionalForm(detail.formName)) {
+            BodyText("아래 이야기는 기본 모습의 이야기야.", size = 13.sp, color = RotomColors.Muted)
+        }
+        lore.sections().forEach { (label, text) ->
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                BodyText(label, bold = true, color = RotomColors.DeepTeal)
+                BodyText(text, size = 16.sp)
+            }
+        }
+    }
+}
+
+/** 진화 관계를 보여 준다. 진화하지 않는 포켓몬이면 아무것도 보여 주지 않는다. */
+@Composable
+private fun EvolutionFacts(detail: DexDetail) {
+    if (detail.evolutions.isEmpty()) return
+    BodyText("진화", bold = true, color = RotomColors.DeepTeal)
+    detail.evolutions.take(8).forEach { evolution ->
+        val condition = evolution.triggerValue?.takeIf(String::isNotBlank)?.let { " ($it)" }.orEmpty()
+        BodyText("${evolution.fromName} → ${evolution.toName}$condition")
+    }
+}
+
+/** 같은 번호의 다른 모습을 보여 준다. 누르면 그 모습의 타입과 크기로 바꾼다. */
 @Composable
 private fun FormFacts(detail: DexDetail, onSelectForm: (String) -> Unit) {
     val current = detail.forms.firstOrNull { it.formId == detail.formId }
     val base = detail.forms.firstOrNull { it.formName == "base" }
-    current?.let { form ->
-        val line = listOfNotNull(heightText(form), weightText(form)).joinToString(" · ")
-        if (line.isNotEmpty()) BodyText(line, bold = true)
-    }
     speciesFormNote(detail.pokemonId)?.let { BodyText(it, size = 13.sp, color = RotomColors.Muted) }
     if (detail.forms.size <= 1) return
     BodyText("다른 모습", bold = true)

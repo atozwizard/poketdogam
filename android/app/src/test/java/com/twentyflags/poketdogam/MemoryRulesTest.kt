@@ -85,4 +85,9 @@ class MemoryRulesTest {
         val file = OfficialArtwork.cacheFile(java.io.File("/cache"), 133)
         assertEquals("/cache/artwork/133.png", file.path)
     }
+
+    @Test
+    fun adultMenuNeedsThreeSecondHold() {
+        assertEquals(3_000, HOLD_TO_OPEN_MS)
+    }
 }

@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -175,7 +178,7 @@ private fun PoketdogamApp() {
             llmClient = TemplateLocalLlmClient(),
             textToSpeech = textToSpeech,
             isTtsReady = { ttsReady },
-            onStatus = { notice = it },
+            onStatus = { notice = it.ifEmpty { null } },
             audioManager = context.getSystemService(AudioManager::class.java),
         )
     }
@@ -195,7 +198,7 @@ private fun PoketdogamApp() {
     var answer by remember { mutableStateOf<String?>(null) }
     // 대화 창이 열려 있는 동안에는 로토무가 대답한 뒤 다시 듣는다. 사용자가 멈추면 끈다.
     var keepTalking by remember { mutableStateOf(false) }
-    val talkSession = remember { RotomTalkSession(context) }
+    val talkSession = remember { RotomTalkSession(context, repository::detailsByName) }
     DisposableEffect(talkSession) { onDispose { talkSession.close() } }
     val downloadingModel = talkSession.state is RotomModelState.Downloading
     val rootView = LocalView.current
@@ -228,7 +231,7 @@ private fun PoketdogamApp() {
     fun reply(question: String) {
         val current = detail ?: return
         voiceController.stop()
-        speechListener.stop()
+        speechListener.cancel()
         heard = question.trim()
         talkSession.ask(current, question) { text, finished ->
             answer = text
@@ -322,7 +325,11 @@ private fun PoketdogamApp() {
         capturePath = null
     }
 
-    fun go(next: Screen) {
+    /**
+     * 화면을 옮긴다. 보통은 나오던 소리를 멈춘다.
+     * [keepSound]가 true이면 멈추지 않는다. 등록 직후 울음소리와 설명이 이어져야 할 때 쓴다.
+     */
+    fun go(next: Screen, keepSound: Boolean = false) {
         // 카메라로 만났지만 등록하지 않고 떠나면 도감에 그림자로 남긴다.
         val current = detail
         if (screen == Screen.Found && next in setOf(Screen.Scan, Screen.Search, Screen.Dex) &&
@@ -335,7 +342,7 @@ private fun PoketdogamApp() {
         if (next != Screen.Scan) photoOnly = false
         notice = null
         focusManager.clearFocus()
-        voiceController.stop()
+        if (!keepSound) voiceController.stop()
         screen = next
     }
 
@@ -398,7 +405,7 @@ private fun PoketdogamApp() {
             saving = false
             clearCapture()
             if (saved == null) {
-                go(Screen.Pokemon)
+                go(Screen.Pokemon, keepSound = true)
                 photoId = null
                 notice = "사진을 저장하지 못했어-로. 저장 공간을 확인해 줘!"
                 return@launch
@@ -406,7 +413,8 @@ private fun PoketdogamApp() {
             photos = memoryStore.load()
             photoId = saved.id
             generation = CollectionCodec.generationForPokemonId(saved.pokemonId)
-            go(Screen.Memory)
+            // 등록하며 시작한 울음소리와 설명이 추억 화면으로 넘어가도 끊기지 않게 한다.
+            go(Screen.Memory, keepSound = true)
             withContext(Dispatchers.IO) {
                 runCatching {
                     visualMatcher.embedFile(memoryStore.fileOf(saved))?.let { embedding ->
@@ -430,7 +438,7 @@ private fun PoketdogamApp() {
             savePhoto(current, source, if (readName) MemoryKind.Card else MemoryKind.Doll)
         } else {
             photoId = MemoryCodec.representative(photos, current.pokemonId)?.id
-            go(Screen.Pokemon)
+            go(Screen.Pokemon, keepSound = true)
             notice = "${withObjectParticle(current.nameKo)} 도감에 기록했어-로!"
         }
         if (autoNarration) voiceController.playCryThenNarration(current)
@@ -744,8 +752,10 @@ private fun PoketdogamApp() {
                 menuOpen = false
                 scope.launch {
                     withContext(Dispatchers.IO) {
+                        // 묶음은 지금 남아 있는 사진으로 매번 새로 만든다. 지운 사진이 따라 나가지 않게 한다.
                         // 인식용 사진이 아직 없는 포켓몬의 사진만 묶는다. 보낼 곳은 어른이 직접 고른다.
-                        photos.filter { fieldPhotoRegistry.needsOffer(it.pokemonId) }.forEach {
+                        fieldPhotoRegistry.clearInbox()
+                        photos.filter { fieldPhotoRegistry.lacksShippedPhoto(it.pokemonId) }.forEach {
                             fieldPhotoRegistry.registerFromCapture(it.pokemonId, memoryStore.fileOf(it))
                         }
                     }
@@ -777,6 +787,8 @@ private fun PoketdogamApp() {
                     embeddingStore.removeCreatedAt(it.pokemonId, it.takenAt)
                 }
                 visualMatcher.reloadLocalReferences()
+                // 예전에 내보내려고 만들어 둔 복사본도 함께 지운다.
+                fieldPhotoRegistry.clearInbox()
                 photoId = null
                 if (question == Confirm.RemovePokemon && current != null) {
                     collection.filter { it.pokemonId == current.pokemonId }.forEach {
@@ -891,11 +903,19 @@ private fun TalkDialog(
     onClose: () -> Unit,
 ) {
     var typed by remember { mutableStateOf("") }
-    val focusManager = LocalFocusManager.current
     AlertDialog(
         onDismissRequest = onClose,
         title = { TitleText("로토무에게 말해 봐!", 22.sp) },
         text = {
+            // 대화 상자는 별도 창이라 바깥에서 얻은 것으로는 입력칸의 자판이 닫히지 않는다.
+            val focusManager = LocalFocusManager.current
+            fun send() {
+                if (typed.isBlank()) return
+                onAsk(typed)
+                typed = ""
+                // 자판이 답을 가리지 않도록 닫는다.
+                focusManager.clearFocus()
+            }
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 PrimaryButton(
                     if (listening) "듣고 있어! (누르면 멈춤)" else "말로 물어보기",
@@ -910,20 +930,18 @@ private fun TalkDialog(
                 RotomShortChat.suggestedQuestions(detail).forEach { question ->
                     OutlineButton(question, Modifier.fillMaxWidth().testTag("short_chat_suggestion")) { onAsk(question) }
                 }
-                OutlinedTextField(
-                    value = typed,
-                    onValueChange = { typed = it },
-                    modifier = Modifier.fillMaxWidth().testTag("rotom_talk_input"),
-                    label = { BodyText("하고 싶은 말 쓰기", size = 14.sp) },
-                    maxLines = 3,
-                )
-                OutlineButton("보내기", Modifier.fillMaxWidth().testTag("rotom_talk_send")) {
-                    if (typed.isNotBlank()) {
-                        onAsk(typed)
-                        typed = ""
-                        // 자판이 답을 가리지 않도록 닫는다.
-                        focusManager.clearFocus()
-                    }
+                // 보내기를 입력칸 옆에 둔다. 아래에 두면 자판이 버튼을 가린다. 자판의 보내기 키로도 보낼 수 있다.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = typed,
+                        onValueChange = { typed = it },
+                        modifier = Modifier.weight(1f).testTag("rotom_talk_input"),
+                        label = { BodyText("하고 싶은 말 쓰기", size = 14.sp) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { send() }),
+                    )
+                    OutlineButton("보내기", Modifier.testTag("rotom_talk_send"), onClick = ::send)
                 }
                 heard?.let { BodyText("나: $it", size = 15.sp, color = RotomColors.Muted) }
                 answer?.let { BodyText(it, Modifier.testTag("short_chat_answer"), size = 17.sp, bold = true) }
@@ -955,7 +973,13 @@ private fun RotomMenu(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 SwitchRow("등록하면 바로 읽어 주기", autoNarration, "auto_narration_switch", onAutoNarration)
                 OutlineButton("자랑 카드 만들기", Modifier.fillMaxWidth().testTag("share_card_button"), onClick = onShareCard)
-                OutlineButton(if (adult) "어른 메뉴 닫기" else "어른 메뉴", Modifier.fillMaxWidth()) { adult = !adult }
+                // 아이가 실수로 모델 받기·지우기·사진 보내기를 누르지 않게, 어른 메뉴는 3초 동안 눌러야 열린다.
+                if (adult) {
+                    OutlineButton("어른 메뉴 닫기", Modifier.fillMaxWidth().testTag("adult_menu_close")) { adult = false }
+                } else {
+                    HoldButton("어른 메뉴", Modifier.fillMaxWidth().testTag("adult_menu_hold")) { adult = true }
+                    BodyText("어른만: 3초 동안 꾹 누르면 열립니다.", size = 13.sp, color = RotomColors.Muted)
+                }
                 if (adult) {
                     ModelRow(modelState, onDownloadModel, onCancelDownload, onDeleteModel)
                     BodyText("사진은 이 휴대폰에만 저장됩니다. 앱을 삭제하면 사진도 함께 지워집니다.")

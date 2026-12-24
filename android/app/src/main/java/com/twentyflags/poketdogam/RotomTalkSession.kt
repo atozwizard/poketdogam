@@ -25,8 +25,14 @@ sealed interface RotomModelState {
  *
  * 모델은 대화 화면이 열려 있을 때만 켠다. 닫으면 바로 꺼서 메모리와 배터리를 아낀다.
  */
-class RotomTalkSession(context: Context) : AutoCloseable {
+class RotomTalkSession(
+    context: Context,
+    /** 이름이 정확히 같은 포켓몬의 도감 자료를 찾는다. */
+    private val detailsByName: (List<String>) -> List<DexDetail>,
+) : AutoCloseable {
     private val store = RotomModelStore(File(context.filesDir, "local_models"))
+    /** 미리 읽은 지시문을 두는 곳. 공간이 부족하면 안드로이드가 지워도 되는 폴더다. */
+    private val memoryDir = File(context.cacheDir, "rotom_memory")
     private val nativeDir = File(context.applicationInfo.nativeLibraryDir)
     private val main = Handler(Looper.getMainLooper())
     private val talkExecutor = Executors.newSingleThreadExecutor()
@@ -35,6 +41,9 @@ class RotomTalkSession(context: Context) : AutoCloseable {
     @Volatile private var server: RotomLlmServer? = null
     @Volatile private var downloadCancelled = false
     private var download: Future<*>? = null
+
+    /** 바로 앞에서 이야기한 포켓몬. "몸무게는?"처럼 이름 없이 이어 묻는 말에 쓴다. */
+    private var lastSubject: DexDetail? = null
 
     /** 질문이나 화면이 바뀌면 커진다. 늦게 도착한 예전 답을 버리는 데 쓴다. */
     @Volatile private var turn = 0
@@ -52,13 +61,13 @@ class RotomTalkSession(context: Context) : AutoCloseable {
     fun open(detail: DexDetail) {
         stop()
         val model = store.readyFile() ?: return
-        val opened = RotomLlmServer(nativeDir, model)
+        val opened = RotomLlmServer(nativeDir, model, memoryDir)
         server = opened
         talkExecutor.execute {
             // 미리 읽기에 실패해도 질문할 때 다시 켜므로 여기서는 알리지 않는다.
             runCatching {
                 opened.start()
-                opened.warmUp(RotomTalk.prefix(detail))
+                opened.warmUp(RotomTalk.commonWarmUp(), RotomTalk.prefix(detail))
             }
         }
     }
@@ -70,18 +79,20 @@ class RotomTalkSession(context: Context) : AutoCloseable {
     fun ask(detail: DexDetail, question: String, onAnswer: (String, Boolean) -> Unit) {
         val current = ++turn
         server?.cancel()
-        RotomTalk.directAnswer(detail, question)?.let { return onAnswer(it, true) }
+        val subjects = RotomTalk.subjects(lastSubject ?: detail, detailsByName(RotomTalk.nameCandidates(question)), detail)
+        lastSubject = subjects.first()
+        RotomTalk.directAnswer(subjects, question)?.let { return onAnswer(it, true) }
         val running = server
         if (running == null) {
             onAnswer(
-                if (state is RotomModelState.Unsupported) RotomShortChat.answer(detail, question)
-                else "자유롭게 이야기하려면 어른 메뉴에서 대화 모델을 먼저 받아 줘-로. 진화, 약점, 타입은 지금도 답할 수 있어!",
+                if (state is RotomModelState.Unsupported) RotomShortChat.answer(subjects.first(), question)
+                else "자유롭게 이야기하려면 어른 메뉴에서 대화 모델을 먼저 받아 줘-로. 진화, 약점, 타입, 키, 몸무게는 지금도 답할 수 있어!",
                 true,
             )
             return
         }
         onAnswer("음… 생각하는 중이야-로.", false)
-        val messages = RotomTalk.messages(detail, history.toList(), question)
+        val messages = RotomTalk.messages(detail, history.toList(), question, subjects)
         talkExecutor.execute {
             if (current != turn) return@execute
             val answer = runCatching {
@@ -90,8 +101,9 @@ class RotomTalkSession(context: Context) : AutoCloseable {
             }.getOrNull()
             post(current) {
                 if (answer != null) {
-                    history += RotomMessage("user", messages.last().content)
+                    history += RotomMessage("user", question.trim())
                     history += RotomMessage("assistant", answer)
+                    RotomTalk.trimHistory(history)
                 }
                 onAnswer(answer ?: "찌릿… 지금은 대답을 만들지 못했어-로. 다시 물어봐 줘!", true)
             }
@@ -102,6 +114,7 @@ class RotomTalkSession(context: Context) : AutoCloseable {
     fun stop() {
         turn++
         history.clear()
+        lastSubject = null
         val closing = server ?: return
         server = null
         closing.cancel()
@@ -136,6 +149,7 @@ class RotomTalkSession(context: Context) : AutoCloseable {
     fun deleteModel() {
         stop()
         store.delete()
+        memoryDir.deleteRecursively()
         state = initialState()
     }
 

@@ -100,6 +100,18 @@ class FieldPhotoRegistry(
 
     fun inboxDir(): File = File(context.filesDir, INBOX_RELATIVE).apply { mkdirs() }
 
+    /** 앱에 든 인식 자료에 이 포켓몬의 실물 사진이 없으면 true. 기기에서 이미 보낸 적이 있는지는 보지 않는다. */
+    fun lacksShippedPhoto(pokemonId: Int): Boolean = pokemonId in 1..1025 && pokemonId !in shippedCovered
+
+    /**
+     * 내보내려고 복사해 둔 사진과 이미 만든 묶음 파일을 모두 지운다. 도감 사진 원본은 건드리지 않는다.
+     * 사진을 지웠을 때와 묶음을 새로 만들기 직전에 부른다.
+     */
+    fun clearInbox() {
+        inboxDir().listFiles()?.forEach { it.delete() }
+        FieldContributionExport.clearShared(FieldContributionExport.shareDir(context))
+    }
+
     companion object {
         const val PREF_LOCAL_IDS: String = "field_photo_local_pokemon_ids"
         const val INBOX_RELATIVE: String = "field_contributions/inbox"

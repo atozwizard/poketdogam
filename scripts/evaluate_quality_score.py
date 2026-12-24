@@ -94,7 +94,7 @@ def evaluate() -> dict[str, object]:
     ocr_tool = (
         PROJECT_ROOT / "app" / "agents" / "pokedex_agent" / "tools" / "tool_ocr_ondevice.py"
     ).read_text(encoding="utf-8")
-    android_screens = (
+    android_main = (
         PROJECT_ROOT
         / "android"
         / "app"
@@ -104,10 +104,8 @@ def evaluate() -> dict[str, object]:
         / "com"
         / "twentyflags"
         / "poketdogam"
-        / "RotomScreens.kt"
+        / "MainActivity.kt"
     ).read_text(encoding="utf-8")
-    # 촬영 화면에는 글자 없이 점선 띠만 그린다. 함수가 있는지가 아니라 촬영 틀이 실제로 그리는지 본다.
-    scan_frame = android_screens.partition("private fun ScanFrame(")[2].partition("\n}\n")[0]
     ui_checks = {
         "live_camera_in_lens": 'id="cameraPreview"' in ui,
         "explicit_capture_button": 'id="captureButton"' in ui,
@@ -121,7 +119,11 @@ def evaluate() -> dict[str, object]:
         "mobile_touch_target": "min-height: 48px" in styles,
         "card_name_band_guide": 'class="name-band"' in ui and "카드명 영역" in ui,
         "card_name_band_ocr": "name_band" in ocr_tool and "nameBandCropBox" in camera_quality,
-        "android_card_name_band": "drawNameBand(" in scan_frame,
+        # Android는 이름 위치를 안내하지 않고, 찍은 사진 파일 전체를 읽어 카드 이름을 찾는다.
+        "android_card_name_whole_photo": (
+            "InputImage.fromFilePath(activity, android.net.Uri.fromFile(temporaryImage))" in android_main
+            and "repository.matchCard(result.text" in android_main
+        ),
         "recognition_evidence_separated": (
             'id="productEvidence"' in ui
             and 'id="labEvidence"' in ui

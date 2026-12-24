@@ -4,6 +4,7 @@ import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,5 +33,18 @@ class RotomLlmServerTest {
         val body = JSONObject(RotomLlmServer.body(listOf(RotomMessage("user", "안녕")), 60))
         assertFalse(body.getJSONObject("chat_template_kwargs").getBoolean("enable_thinking"))
         assertTrue(body.getBoolean("stream"))
+    }
+
+    @Test
+    fun savedMemoryIsUsedOnlyForSamePrompt() {
+        fun name(text: String, model: String = "/m") =
+            RotomLlmServer.memoryName(listOf(RotomMessage("system", text)), File(model), File("/lib"))
+        assertEquals(name("피카츄"), name("피카츄"))
+        assertNotEquals(name("피카츄"), name("리자몽"))
+        assertTrue(name("피카츄").matches(Regex("[0-9a-f]{24}\\.slot")))
+        val command = RotomLlmServer.command(File("a"), File("b"), 1, emptyList(), File("/cache/x"))
+        assertEquals("/cache/x/", command[command.indexOf("--slot-save-path") + 1])
+        assertFalse(RotomLlmServer.command(File("a"), File("b"), 1, emptyList()).contains("--slot-save-path"))
+        assertTrue(command.containsAll(listOf("--swa-full", "--ctx-checkpoints")))
     }
 }

@@ -91,21 +91,30 @@ class RotomVoiceController(
                 onFinished()
                 return@post
             }
-            textToSpeech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) = Unit
-                override fun onDone(utteranceId: String?) {
-                    if (utteranceId == lastId && isCurrent(token)) {
-                        mainHandler.post { if (isCurrent(token)) onFinished() }
-                    }
-                }
-                @Deprecated("이전 TTS 오류 콜백")
-                override fun onError(utteranceId: String?) {
-                    if (utteranceId == lastId && isCurrent(token)) {
-                        mainHandler.post { if (isCurrent(token)) onFinished() }
-                    }
-                }
-            })
+            whenSpoken(lastId, token) { finishSpeaking(onFinished) }
         }
+    }
+
+    /** 마지막 조각 [lastId]를 다 읽거나 오류로 끝나면 [action]을 한 번 부른다. 다른 소리로 바뀌었으면 부르지 않는다. */
+    private fun whenSpoken(lastId: String, token: Int, action: () -> Unit) {
+        textToSpeech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) = Unit
+            override fun onDone(utteranceId: String?) = finish(utteranceId)
+
+            @Deprecated("이전 TTS 오류 콜백")
+            override fun onError(utteranceId: String?) = finish(utteranceId)
+
+            private fun finish(utteranceId: String?) {
+                if (utteranceId != lastId) return
+                mainHandler.post { if (isCurrent(token)) action() }
+            }
+        })
+    }
+
+    /** 말을 다 하면 "대답하는 중"이나 "이야기를 들려줄게" 안내를 지운다. 빈 글은 안내를 지우라는 뜻이다. */
+    private fun finishSpeaking(onFinished: () -> Unit = {}) {
+        onStatus("")
+        onFinished()
     }
 
     private fun speakNarrationInternal(detail: DexDetail, token: Int) {
@@ -116,9 +125,7 @@ class RotomVoiceController(
                 if (!isCurrent(token)) return@playLocalNarration
                 mainHandler.post {
                     if (!isCurrent(token)) return@post
-                    if (!played) {
-                        speakWithTts(detail, token)
-                    }
+                    if (played) finishSpeaking() else speakWithTts(detail, token)
                 }
             }
             return
@@ -143,12 +150,13 @@ class RotomVoiceController(
                 ?: buildNarration(detail)
             mainHandler.post {
                 if (!isCurrent(token)) return@post
-                RotomTtsVoice.speak(
+                val lastId = RotomTtsVoice.speak(
                     textToSpeech,
                     text,
                     "poketdogam-${detail.formId}-$token",
                     brightness.sessionId,
                 )
+                if (lastId == null) finishSpeaking() else whenSpoken(lastId, token) { finishSpeaking() }
             }
         }
     }

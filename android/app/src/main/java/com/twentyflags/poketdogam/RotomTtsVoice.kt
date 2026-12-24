@@ -11,14 +11,14 @@ import java.util.Locale
  *
  * 공식 성우 음색을 복제하지 않는다. 기기에 있는 한국어 남성 목소리를 고르고,
  * 음높이와 빠르기를 기본값보다 조금만 올려 어른보다 어린 소리로 읽는다.
- * 2026-12-24에 사용자가 남성 목소리는 맞지만 어른 같다고 해서 이 값으로 바꿨다.
+ * 2026-12-24에 사용자가 여러 번 들어 보고 음높이 1.38, 빠르기 1.14, 높은 소리 보강 3dB로 정했다.
  */
 object RotomTtsVoice {
-    /** 문장과 말끝의 음높이. 1.0이 Android 기본 높이다. 1.14는 조금만 높인 값이다. */
-    const val PITCH = 1.14f
+    /** 문장과 말끝의 음높이. 1.0이 Android 기본 높이다. 1.38은 남성 목소리를 소년에 가깝게 올린 값이다. */
+    const val PITCH = 1.38f
 
     /** 문장과 말끝의 빠르기. 1.0이 Android 기본 빠르기다. */
-    const val SPEECH_RATE = 1.06f
+    const val SPEECH_RATE = 1.14f
 
     /** 화면의 «-로»를 읽을 때 쓰는 짧은 말끝. 사용자가 «로토오오»가 아니라 «로토»를 골랐다. */
     const val ENDING = "로토"
@@ -42,7 +42,7 @@ object RotomTtsVoice {
         text.substring(from).trim().takeIf(String::isNotEmpty)?.let { add(Piece(it, false)) }
     }
 
-    /** 앞서 읽던 말을 멈추고 [text]를 로토무 목소리로 읽는다. [sessionId]는 호환용이며 쓰지 않아도 된다. */
+    /** 앞서 읽던 말을 멈추고 [text]를 로토무 목소리로 읽는다. [sessionId]는 [Brightness]와 같은 값을 쓴다. */
     fun speak(tts: TextToSpeech, text: String, utteranceId: String, sessionId: Int): String? {
         apply(tts)
         val spoken = pieces(text)
@@ -59,14 +59,31 @@ object RotomTtsVoice {
         return "$utteranceId-${spoken.lastIndex}"
     }
 
-    /**
-     * 예전 높은 소리 보정 자리다. 남성 목소리에서는 높은 소리를 더하지 않는다.
-     * 호출 쪽을 바꾸지 않으려고 형식만 남긴다.
-     */
-    class Brightness(@Suppress("UNUSED_PARAMETER") audioManager: android.media.AudioManager?) : AutoCloseable {
-        val sessionId: Int = 0
+    /** 밝은 소리를 내려고 2kHz 위의 높은 소리만 키우는 정도(1/100 dB). 300은 3dB다. */
+    private const val BRIGHTNESS_MILLIBEL: Short = 300
+    private const val BRIGHT_FROM_MILLIHERTZ = 2_000_000
 
-        override fun close() = Unit
+    /**
+     * 로토무 목소리에만 높은 소리를 조금 보태 밝게 들리게 하는 장치.
+     * 이 기능을 지원하지 않는 휴대폰에서는 보정 없이 원래 소리로 읽는다.
+     */
+    class Brightness(audioManager: android.media.AudioManager?) : AutoCloseable {
+        val sessionId: Int = audioManager?.generateAudioSessionId()?.takeIf { it > 0 } ?: 0
+        private val equalizer: android.media.audiofx.Equalizer? = if (sessionId == 0) null else runCatching {
+            android.media.audiofx.Equalizer(0, sessionId).apply {
+                val highest = bandLevelRange[1]
+                for (band in 0 until numberOfBands) {
+                    if (getCenterFreq(band.toShort()) >= BRIGHT_FROM_MILLIHERTZ) {
+                        setBandLevel(band.toShort(), minOf(BRIGHTNESS_MILLIBEL, highest))
+                    }
+                }
+                enabled = true
+            }
+        }.getOrNull()
+
+        override fun close() {
+            equalizer?.release()
+        }
     }
 
     /**

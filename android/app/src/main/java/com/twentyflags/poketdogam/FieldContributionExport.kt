@@ -59,6 +59,19 @@ object FieldContributionExport {
     fun zipFileName(timestampMs: Long = System.currentTimeMillis()): String =
         "field_inbox_${timestampMs}.zip"
 
+    /** 앱 임시 폴더에서 공유용 파일을 두는 곳. 자랑 카드도 같은 폴더를 쓴다. */
+    fun shareDir(context: Context): File = File(context.cacheDir, "share")
+
+    /**
+     * 예전에 만든 사진 묶음과 낱장 복사본을 지운다. 지운 사진이 묶음 안에 남지 않게 한다.
+     * 같은 폴더의 자랑 카드는 지우지 않는다.
+     */
+    fun clearShared(shareDir: File) {
+        shareDir.listFiles()
+            ?.filter { it.isFile && (it.name.startsWith("field_inbox_") || it.name.startsWith("field_share_")) }
+            ?.forEach { it.delete() }
+    }
+
     data class PendingCounts(
         val photoCount: Int,
         val embeddingCount: Int,
@@ -86,7 +99,7 @@ object FieldContributionExport {
         if (photos.isEmpty()) return false
 
         val zipOk = runCatching {
-            val shareDir = File(context.cacheDir, "share").apply { mkdirs() }
+            val shareDir = shareDir(context).apply { mkdirs() }
             val zipFile = File(shareDir, zipFileName())
             writeInboxZip(zipFile, photos, embeddingsFile)
             launchZipShare(context, zipFile)
@@ -155,7 +168,7 @@ object FieldContributionExport {
     private fun shareNewestJpegs(context: Context, photos: List<File>): Boolean {
         if (photos.isEmpty()) return false
         return try {
-            val shareDir = File(context.cacheDir, "share").apply { mkdirs() }
+            val shareDir = shareDir(context).apply { mkdirs() }
             val uris = ArrayList<Uri>(photos.size)
             photos.forEachIndexed { index, photo ->
                 val copy = File(shareDir, "field_share_${index}_${photo.name}")

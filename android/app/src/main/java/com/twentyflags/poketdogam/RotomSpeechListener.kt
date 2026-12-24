@@ -91,11 +91,17 @@ class RotomSpeechListener(
         }
     }
 
-    override fun close() {
-        stop()
+    /**
+     * 듣기를 그만두고, 지금까지 들은 말도 버린다.
+     * [stop]은 인식기가 늦게 결과나 오류를 보낼 수 있어, 글이나 버튼으로 물은 뒤에는 그 결과가 답을 덮어쓴다.
+     */
+    fun cancel() {
         engine?.destroy()
         engine = null
+        if (listening.compareAndSet(true, false)) onListeningChanged(false)
     }
+
+    override fun close() = cancel()
 
     companion object {
         /** Google 음성 인식에 넘기는 한국어 태그. 나라 코드가 있어야 Note9가 한국어로 듣는다. */

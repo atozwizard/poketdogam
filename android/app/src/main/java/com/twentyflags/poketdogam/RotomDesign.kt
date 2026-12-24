@@ -1,5 +1,18 @@
 package com.twentyflags.poketdogam
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -642,6 +655,55 @@ fun OutlineButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) LineIcon(icon, RotomColors.Ink, 22.dp)
+        BodyText(text, size = 15.sp, bold = true, align = TextAlign.Center)
+    }
+}
+
+/** 어른용 기능을 여는 데 필요한 누르고 있는 시간. 아이가 실수로 열지 않게 한다. */
+const val HOLD_TO_OPEN_MS = 3_000
+
+/**
+ * [HOLD_TO_OPEN_MS] 동안 누르고 있어야 [onHeld]가 실행되는 버튼.
+ * 누르는 동안 노란색이 왼쪽부터 차오르고, 중간에 손을 떼면 처음으로 돌아간다.
+ * 화면 읽기 기능을 쓰는 사람은 길게 누르기 동작으로 열 수 있다.
+ */
+@Composable
+fun HoldButton(text: String, modifier: Modifier = Modifier, onHeld: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val latestOnHeld by rememberUpdatedState(onHeld)
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(Color.White)
+            .drawBehind { drawRect(RotomColors.Yellow, size = Size(size.width * progress.value, size.height)) }
+            .border(2.dp, RotomColors.Ink, shape)
+            .semantics {
+                role = Role.Button
+                onLongClick("열기") {
+                    latestOnHeld()
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    val filling = scope.launch {
+                        progress.snapTo(0f)
+                        progress.animateTo(1f, tween(HOLD_TO_OPEN_MS, easing = LinearEasing))
+                        latestOnHeld()
+                    }
+                    waitForUpOrCancellation()
+                    filling.cancel()
+                    scope.launch { progress.snapTo(0f) }
+                }
+            }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         BodyText(text, size = 15.sp, bold = true, align = TextAlign.Center)
     }
 }
