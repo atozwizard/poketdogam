@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "benchmark": "universal_all_generation_multi_media_recognition",
+  "created_at": "2026-12-09T02:11:53+00:00",
+  "model_id": "mediapipe-mobilenet-v3-small-float32",
+  "scope": {
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "species_target": 1025,
+    "base_forms_only": true,
+    "query_form_count": 1025,
+    "scenarios": [
+      "studio",
+      "camera",
+      "partial"
+    ],
+    "recognition_mode": "visual_only_generation_scoped_index",
+    "cross_generation_diagnostic": "visual_only_all_generation_index",
+    "product_recognition_mode": "visual_only_all_generation_index",
+    "evaluated_media_kinds": [
+      "in_game_transform"
+    ],
+    "media_kinds_authorized": [
+      "in_game_sprite_or_artwork",
+      "user_screenshot",
+      "plush",
+      "figure_or_toy",
+      "card",
+      "sticker",
+      "goods"
+    ],
+    "official_media_retained_in_product": false,
+    "raw_media_committed": false
+  },
+  "corpus": {
+    "in_game_species_count": 1025,
+    "in_game_reference_count": 4878,
+    "field_species_count": 99,
+    "field_reference_count": 172,
+    "field_creator_count": 32,
+    "field_object_kind_counts": {
+      "figure_or_toy": 135,
+      "card": 4,
+      "plush": 24,
+      "user_screenshot": 7,
+      "goods": 2
+    },
+    "media_kinds_present": [
+      "card",
+      "figure_or_toy",
+      "goods",
+      "in_game_sprite_or_artwork",
+      "open_license_field_photo",
+      "plush",
+      "user_screenshot"
+    ],
+    "media_kind_count": 7,
+    "total_recognizable_samples": 5050
+  },
+  "target": {
+    "metric": "species_recall_at_3",
+    "minimum": 0.9,
+    "species": 1025,
+    "media_kinds": 4
+  },
+  "aggregate": {
+    "query_count": 3075,
+    "species_recall_at_1": 0.8894,
+    "species_recall_at_3": 0.9616,
+    "form_recall_at_1": 0.8777,
+    "form_recall_at_3": 0.958
+  },
+  "cross_generation_aggregate": {
+    "query_count": 3075,
+    "species_recall_at_1": 0.7018,
+    "species_recall_at_3": 0.7893,
+    "form_recall_at_1": 0.0,
+    "form_recall_at_3": 0.0
+  },
+  "cross_generation_by_generation": {
+    "1": {
+      "query_count": 453,
+      "species_recall_at_1": 0.7196,
+      "species_recall_at_3": 0.7903,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "2": {
+      "query_count": 300,
+      "species_recall_at_1": 0.6667,
+      "species_recall_at_3": 0.7433,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "3": {
+      "query_count": 405,
+      "species_recall_at_1": 0.7309,
+      "species_recall_at_3": 0.8074,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "4": {
+      "query_count": 321,
+      "species_recall_at_1": 0.6449,
+      "species_recall_at_3": 0.7103,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "5": {
+      "query_count": 468,
+      "species_recall_at_1": 0.6731,
+      "species_recall_at_3": 0.7564,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "6": {
+      "query_count": 216,
+      "species_recall_at_1": 0.6435,
+      "species_recall_at_3": 0.713,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "7": {
+      "query_count": 264,
+      "species_recall_at_1": 0.7045,
+      "species_recall_at_3": 0.8295,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "8": {
+      "query_count": 288,
+      "species_recall_at_1": 0.7118,
+      "species_recall_at_3": 0.8507,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    },
+    "9": {
+      "query_count": 360,
+      "species_recall_at_1": 0.7889,
+      "species_recall_at_3": 0.8861,
+      "form_recall_at_1": 0.0,
+      "form_recall_at_3": 0.0
+    }
+  },
+  "by_generation": {
+    "1": {
+      "query_count": 453,
+      "species_recall_at_1": 0.9183,
+      "species_recall_at_3": 0.9757,
+      "form_recall_at_1": 0.9139,
+      "form_recall_at_3": 0.9713
+    },
+    "2": {
+      "query_count": 300,
+      "species_recall_at_1": 0.8867,
+      "species_recall_at_3": 0.9433,
+      "form_recall_at_1": 0.8867,
+      "form_recall_at_3": 0.9433
+    },
+    "3": {
+      "query_count": 405,
+      "species_recall_at_1": 0.9284,
+      "species_recall_at_3": 0.9753,
+      "form_recall_at_1": 0.921,
+      "form_recall_at_3": 0.9753
+    },
+    "4": {
+      "query_count": 321,
+      "species_recall_at_1": 0.8754,
+      "species_recall_at_3": 0.9564,
+      "form_recall_at_1": 0.8723,
+      "form_recall_at_3": 0.9502
+    },
+    "5": {
+      "query_count": 468,
+      "species_recall_at_1": 0.8953,
+      "species_recall_at_3": 0.9594,
+      "form_recall_at_1": 0.8932,
+      "form_recall_at_3": 0.9551
+    },
+    "6": {
+      "query_count": 216,
+      "species_recall_at_1": 0.8889,
+      "species_recall_at_3": 0.9491,
+      "form_recall_at_1": 0.8472,
+      "form_recall_at_3": 0.9444
+    },
+    "7": {
+      "query_count": 264,
+      "species_recall_at_1": 0.8447,
+      "species_recall_at_3": 0.9659,
+      "form_recall_at_1": 0.803,
+      "form_recall_at_3": 0.9545
+    },
+    "8": {
+      "query_count": 288,
+      "species_recall_at_1": 0.8681,
+      "species_recall_at_3": 0.9514,
+      "form_recall_at_1": 0.8542,
+      "form_recall_at_3": 0.9479
+    },
+    "9": {
+      "query_count": 360,
+      "species_recall_at_1": 0.8667,
+      "species_recall_at_3": 0.9639,
+      "form_recall_at_1": 0.8528,
+      "form_recall_at_3": 0.9639
+    }
+  },
+  "latency_ms": {
+    "p50": 10.62,
+    "p95": 15.5
+  },
+  "interpretation": "In-game transform holdout over all Generation 1–9 base forms. The product does not know the target generation, so certification uses cross_generation_aggregate. aggregate and by_generation use a target-generation hint and are laboratory diagnostics only. Physical photos, cards, plush, and goods are not evaluated by this benchmark. Source images are temporary; product UI still ships zero official media."
+}

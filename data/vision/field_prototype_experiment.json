@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "benchmark": "open_license_field_prototype_holdout_experiment",
+  "created_at": "2026-08-01T01:51:04+00:00",
+  "scope": {
+    "train_image_count": 38,
+    "test_image_count": 37,
+    "prototype_embedding_count": 798,
+    "covered_species_count": 12,
+    "train_creator_count": 5,
+    "test_creator_count": 6,
+    "creator_independent_test_count": 3,
+    "raw_media_committed": false
+  },
+  "split_policy": "Within each species, source IDs are sorted and alternated train/test. No file or transformed duplicate crosses the split.",
+  "metrics": {
+    "official_reference_species_recall_at_1": 1.0,
+    "official_reference_species_recall_at_3": 1.0,
+    "field_augmented_species_recall_at_1": 1.0,
+    "field_augmented_species_recall_at_3": 1.0,
+    "improvement_percentage_points_at_3": 0.0
+  },
+  "latency_ms": {
+    "mean": 35.63,
+    "p95": 38.3
+  },
+  "sample_recall_target_met": true,
+  "generation_wide_90_percent_claimable": false,
+  "failure_samples": [],
+  "interpretation": "This experiment estimates whether field-derived prototypes can close the domain gap. Most train/test images share one creator and object series, so even a passing pilot result is not Generation 1 generalization evidence."
+}

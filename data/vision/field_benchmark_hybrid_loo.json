@@ -1,0 +1,1384 @@
+{
+  "schema_version": 1,
+  "benchmark": "open_license_user_photography_field_pilot",
+  "created_at": "2026-12-17T05:24:16+00:00",
+  "reference_mode": "hybrid_loo",
+  "ocr_object_kinds": [
+    "card",
+    "user_screenshot"
+  ],
+  "filtered_object_kinds": null,
+  "scope": {
+    "sample_count": 198,
+    "covered_species_count": 124,
+    "covered_creator_count": 32,
+    "generation_1_species_target": 151,
+    "raw_media_committed": false,
+    "license_verified_for_every_sample": true
+  },
+  "target": {
+    "metric": "fused_species_recall_at_3",
+    "minimum": 0.9,
+    "generation_wide_minimum_scope": {
+      "species": 151,
+      "creators": 30,
+      "samples": 453
+    }
+  },
+  "aggregate": {
+    "sample_count": 198,
+    "visual_species_recall_at_1": 0.2929,
+    "visual_species_recall_at_3": 0.3586,
+    "raw_visual_species_recall_at_1": 0.2929,
+    "raw_visual_species_recall_at_3": 0.3586,
+    "fused_species_recall_at_1": 0.3081,
+    "fused_species_recall_at_3": 0.3939
+  },
+  "by_object_kind": {
+    "card": {
+      "sample_count": 4,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.5,
+      "fused_species_recall_at_3": 0.5
+    },
+    "figure_or_toy": {
+      "sample_count": 157,
+      "visual_species_recall_at_1": 0.3248,
+      "visual_species_recall_at_3": 0.3949,
+      "raw_visual_species_recall_at_1": 0.3248,
+      "raw_visual_species_recall_at_3": 0.3949,
+      "fused_species_recall_at_1": 0.3121,
+      "fused_species_recall_at_3": 0.4076
+    },
+    "goods": {
+      "sample_count": 2,
+      "visual_species_recall_at_1": 0.5,
+      "visual_species_recall_at_3": 0.5,
+      "raw_visual_species_recall_at_1": 0.5,
+      "raw_visual_species_recall_at_3": 0.5,
+      "fused_species_recall_at_1": 0.5,
+      "fused_species_recall_at_3": 0.5
+    },
+    "plush": {
+      "sample_count": 27,
+      "visual_species_recall_at_1": 0.1481,
+      "visual_species_recall_at_3": 0.2222,
+      "raw_visual_species_recall_at_1": 0.1481,
+      "raw_visual_species_recall_at_3": 0.2222,
+      "fused_species_recall_at_1": 0.1481,
+      "fused_species_recall_at_3": 0.2222
+    },
+    "user_screenshot": {
+      "sample_count": 8,
+      "visual_species_recall_at_1": 0.25,
+      "visual_species_recall_at_3": 0.25,
+      "raw_visual_species_recall_at_1": 0.25,
+      "raw_visual_species_recall_at_3": 0.25,
+      "fused_species_recall_at_1": 0.625,
+      "fused_species_recall_at_3": 0.625
+    }
+  },
+  "by_creator": {
+    "0375a2a99f4e": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "09aad317b426": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "148798786d4e": {
+      "sample_count": 2,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "17cecf038468": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 1.0,
+      "fused_species_recall_at_3": 1.0
+    },
+    "2dfba6aabbf7": {
+      "sample_count": 5,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "4389e835a519": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 1.0,
+      "fused_species_recall_at_3": 1.0
+    },
+    "4e68da783e3d": {
+      "sample_count": 2,
+      "visual_species_recall_at_1": 1.0,
+      "visual_species_recall_at_3": 1.0,
+      "raw_visual_species_recall_at_1": 1.0,
+      "raw_visual_species_recall_at_3": 1.0,
+      "fused_species_recall_at_1": 1.0,
+      "fused_species_recall_at_3": 1.0
+    },
+    "5dfa7363a3d0": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "61822baf18d6": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "6325ae12fa63": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "6aa9d85ebcdf": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 1.0,
+      "fused_species_recall_at_3": 1.0
+    },
+    "6b0e602241f7": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "6c095adb4556": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "6cc165c8f409": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "70bd1f796b5f": {
+      "sample_count": 133,
+      "visual_species_recall_at_1": 0.3684,
+      "visual_species_recall_at_3": 0.4361,
+      "raw_visual_species_recall_at_1": 0.3684,
+      "raw_visual_species_recall_at_3": 0.4361,
+      "fused_species_recall_at_1": 0.3534,
+      "fused_species_recall_at_3": 0.4511
+    },
+    "83838629fa78": {
+      "sample_count": 2,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "958716d23228": {
+      "sample_count": 2,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "99f467784ca7": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "a9f55544c206": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "b0fd34979881": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "b2ddaca91a2e": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 1.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 1.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 1.0
+    },
+    "ba6742e7963c": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "bb672466d1aa": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 1.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 1.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 1.0
+    },
+    "c17c2cb88efd": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "c4a56bb18200": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "dddd629b8d6e": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "e1cd16a03714": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 1.0,
+      "fused_species_recall_at_3": 1.0
+    },
+    "e5221ba918b2": {
+      "sample_count": 4,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "e6375fe594f3": {
+      "sample_count": 17,
+      "visual_species_recall_at_1": 0.2941,
+      "visual_species_recall_at_3": 0.4118,
+      "raw_visual_species_recall_at_1": 0.2941,
+      "raw_visual_species_recall_at_3": 0.4118,
+      "fused_species_recall_at_1": 0.2941,
+      "fused_species_recall_at_3": 0.4118
+    },
+    "e98ef960ed5d": {
+      "sample_count": 2,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    },
+    "f4540aecc350": {
+      "sample_count": 7,
+      "visual_species_recall_at_1": 0.2857,
+      "visual_species_recall_at_3": 0.2857,
+      "raw_visual_species_recall_at_1": 0.2857,
+      "raw_visual_species_recall_at_3": 0.2857,
+      "fused_species_recall_at_1": 0.4286,
+      "fused_species_recall_at_3": 0.4286
+    },
+    "f62e7ddd8bd1": {
+      "sample_count": 1,
+      "visual_species_recall_at_1": 0.0,
+      "visual_species_recall_at_3": 0.0,
+      "raw_visual_species_recall_at_1": 0.0,
+      "raw_visual_species_recall_at_3": 0.0,
+      "fused_species_recall_at_1": 0.0,
+      "fused_species_recall_at_3": 0.0
+    }
+  },
+  "latency_ms": {
+    "mean": 172.46,
+    "p95": 1272.07
+  },
+  "sample_recall_target_met": false,
+  "generation_wide_90_percent_claimable": false,
+  "failure_count": 120,
+  "failure_samples": [
+    {
+      "sample_id": "59075102-781",
+      "expected_pokemon_id": 25,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        385,
+        482,
+        43
+      ],
+      "raw_visual_candidate_ids": [
+        385,
+        482,
+        43
+      ],
+      "fused_candidate_ids": [
+        5,
+        43,
+        385
+      ]
+    },
+    {
+      "sample_id": "068a79d0-99b",
+      "expected_pokemon_id": 25,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        390,
+        172,
+        130
+      ],
+      "raw_visual_candidate_ids": [
+        390,
+        172,
+        130
+      ],
+      "fused_candidate_ids": [
+        130,
+        172,
+        175
+      ]
+    },
+    {
+      "sample_id": "2e4db19c-d93",
+      "expected_pokemon_id": 25,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        258,
+        52,
+        136
+      ],
+      "raw_visual_candidate_ids": [
+        258,
+        52,
+        136
+      ],
+      "fused_candidate_ids": [
+        52,
+        136,
+        143
+      ]
+    },
+    {
+      "sample_id": "3491fba4-2d7",
+      "expected_pokemon_id": 5,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        109,
+        197,
+        156
+      ],
+      "raw_visual_candidate_ids": [
+        109,
+        197,
+        156
+      ],
+      "fused_candidate_ids": [
+        109,
+        197,
+        156
+      ]
+    },
+    {
+      "sample_id": "cba40d95-77e",
+      "expected_pokemon_id": 76,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        71,
+        140,
+        3
+      ],
+      "raw_visual_candidate_ids": [
+        71,
+        140,
+        3
+      ],
+      "fused_candidate_ids": [
+        3,
+        71,
+        140
+      ]
+    },
+    {
+      "sample_id": "da392b69-c9a",
+      "expected_pokemon_id": 109,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        145,
+        159,
+        814
+      ],
+      "raw_visual_candidate_ids": [
+        145,
+        159,
+        814
+      ],
+      "fused_candidate_ids": [
+        145,
+        159,
+        71
+      ]
+    },
+    {
+      "sample_id": "25f97f68-55e",
+      "expected_pokemon_id": 145,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        156,
+        212,
+        197
+      ],
+      "raw_visual_candidate_ids": [
+        156,
+        212,
+        197
+      ],
+      "fused_candidate_ids": [
+        156,
+        212,
+        197
+      ]
+    },
+    {
+      "sample_id": "71464b02-79a",
+      "expected_pokemon_id": 6,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        25,
+        151,
+        150
+      ],
+      "raw_visual_candidate_ids": [
+        25,
+        151,
+        150
+      ],
+      "fused_candidate_ids": [
+        25,
+        59,
+        94
+      ]
+    },
+    {
+      "sample_id": "ca62ea38-d4e",
+      "expected_pokemon_id": 151,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        658,
+        384,
+        6
+      ],
+      "raw_visual_candidate_ids": [
+        658,
+        384,
+        6
+      ],
+      "fused_candidate_ids": [
+        6,
+        25,
+        383
+      ]
+    },
+    {
+      "sample_id": "27a02eb1-0fc",
+      "expected_pokemon_id": 151,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        93,
+        6,
+        389
+      ],
+      "raw_visual_candidate_ids": [
+        93,
+        6,
+        389
+      ],
+      "fused_candidate_ids": [
+        6,
+        93,
+        143
+      ]
+    },
+    {
+      "sample_id": "181880c1-145",
+      "expected_pokemon_id": 25,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        6,
+        151,
+        258
+      ],
+      "raw_visual_candidate_ids": [
+        6,
+        151,
+        258
+      ],
+      "fused_candidate_ids": [
+        6,
+        58,
+        94
+      ]
+    },
+    {
+      "sample_id": "d009393d-580",
+      "expected_pokemon_id": 93,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        282,
+        151,
+        482
+      ],
+      "raw_visual_candidate_ids": [
+        282,
+        151,
+        482
+      ],
+      "fused_candidate_ids": [
+        151,
+        282,
+        383
+      ]
+    },
+    {
+      "sample_id": "a9ddccac-b37",
+      "expected_pokemon_id": 654,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        658,
+        384,
+        77
+      ],
+      "raw_visual_candidate_ids": [
+        658,
+        384,
+        77
+      ],
+      "fused_candidate_ids": [
+        77,
+        252,
+        383
+      ]
+    },
+    {
+      "sample_id": "f5070e4f-4d0",
+      "expected_pokemon_id": 656,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        172,
+        390,
+        80
+      ],
+      "raw_visual_candidate_ids": [
+        172,
+        390,
+        80
+      ],
+      "fused_candidate_ids": [
+        172,
+        80,
+        780
+      ]
+    },
+    {
+      "sample_id": "bc500c9a-1a1",
+      "expected_pokemon_id": 58,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        133,
+        39,
+        877
+      ],
+      "raw_visual_candidate_ids": [
+        133,
+        39,
+        877
+      ],
+      "fused_candidate_ids": [
+        133,
+        39,
+        877
+      ]
+    },
+    {
+      "sample_id": "1f885fb2-f2f",
+      "expected_pokemon_id": 58,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        238,
+        25,
+        810
+      ],
+      "raw_visual_candidate_ids": [
+        238,
+        25,
+        810
+      ],
+      "fused_candidate_ids": [
+        238,
+        25,
+        810
+      ]
+    },
+    {
+      "sample_id": "e9693441-0d6",
+      "expected_pokemon_id": 388,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        931,
+        130,
+        88
+      ],
+      "raw_visual_candidate_ids": [
+        931,
+        130,
+        88
+      ],
+      "fused_candidate_ids": [
+        931,
+        88,
+        267
+      ]
+    },
+    {
+      "sample_id": "64368d41-3ee",
+      "expected_pokemon_id": 470,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        252,
+        835,
+        922
+      ],
+      "raw_visual_candidate_ids": [
+        252,
+        835,
+        922
+      ],
+      "fused_candidate_ids": [
+        252,
+        835,
+        922
+      ]
+    },
+    {
+      "sample_id": "d351a962-f99",
+      "expected_pokemon_id": 487,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        653,
+        52,
+        658
+      ],
+      "raw_visual_candidate_ids": [
+        653,
+        52,
+        658
+      ],
+      "fused_candidate_ids": [
+        7,
+        52,
+        250
+      ]
+    },
+    {
+      "sample_id": "b1bcbd1e-173",
+      "expected_pokemon_id": 77,
+      "object_kind": "user_screenshot",
+      "visual_candidate_ids": [
+        470,
+        647,
+        778
+      ],
+      "raw_visual_candidate_ids": [
+        470,
+        647,
+        778
+      ],
+      "fused_candidate_ids": [
+        10,
+        169,
+        301
+      ]
+    },
+    {
+      "sample_id": "e3dba018-f33",
+      "expected_pokemon_id": 43,
+      "object_kind": "user_screenshot",
+      "visual_candidate_ids": [
+        385,
+        6,
+        25
+      ],
+      "raw_visual_candidate_ids": [
+        385,
+        6,
+        25
+      ],
+      "fused_candidate_ids": [
+        6,
+        7,
+        25
+      ]
+    },
+    {
+      "sample_id": "859ec91f-475",
+      "expected_pokemon_id": 6,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        387,
+        52,
+        130
+      ],
+      "raw_visual_candidate_ids": [
+        387,
+        52,
+        130
+      ],
+      "fused_candidate_ids": [
+        9,
+        52,
+        130
+      ]
+    },
+    {
+      "sample_id": "087ab693-f16",
+      "expected_pokemon_id": 707,
+      "object_kind": "goods",
+      "visual_candidate_ids": [
+        76,
+        59,
+        912
+      ],
+      "raw_visual_candidate_ids": [
+        76,
+        59,
+        912
+      ],
+      "fused_candidate_ids": [
+        9,
+        59,
+        76
+      ]
+    },
+    {
+      "sample_id": "ae58a808-e89",
+      "expected_pokemon_id": 133,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        389,
+        1024,
+        656
+      ],
+      "raw_visual_candidate_ids": [
+        389,
+        1024,
+        656
+      ],
+      "fused_candidate_ids": [
+        389,
+        1024,
+        1018
+      ]
+    },
+    {
+      "sample_id": "f9da4594-25c",
+      "expected_pokemon_id": 1,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        647,
+        130,
+        143
+      ],
+      "raw_visual_candidate_ids": [
+        647,
+        130,
+        143
+      ],
+      "fused_candidate_ids": [
+        647,
+        25,
+        130
+      ]
+    },
+    {
+      "sample_id": "c1afb922-9c8",
+      "expected_pokemon_id": 7,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        935,
+        956,
+        936
+      ],
+      "raw_visual_candidate_ids": [
+        935,
+        956,
+        936
+      ],
+      "fused_candidate_ids": [
+        935,
+        956,
+        936
+      ]
+    },
+    {
+      "sample_id": "028398ae-d1d",
+      "expected_pokemon_id": 9,
+      "object_kind": "card",
+      "visual_candidate_ids": [
+        6,
+        727,
+        26
+      ],
+      "raw_visual_candidate_ids": [
+        6,
+        727,
+        26
+      ],
+      "fused_candidate_ids": [
+        6,
+        26,
+        129
+      ]
+    },
+    {
+      "sample_id": "2cdcc6d8-b9a",
+      "expected_pokemon_id": 26,
+      "object_kind": "card",
+      "visual_candidate_ids": [
+        257,
+        4,
+        59
+      ],
+      "raw_visual_candidate_ids": [
+        257,
+        4,
+        59
+      ],
+      "fused_candidate_ids": [
+        659,
+        729,
+        979
+      ]
+    },
+    {
+      "sample_id": "80107036-e84",
+      "expected_pokemon_id": 52,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        681,
+        238,
+        413
+      ],
+      "raw_visual_candidate_ids": [
+        681,
+        238,
+        413
+      ],
+      "fused_candidate_ids": [
+        681,
+        238,
+        413
+      ]
+    },
+    {
+      "sample_id": "546bdde3-e27",
+      "expected_pokemon_id": 52,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        842,
+        1024,
+        869
+      ],
+      "raw_visual_candidate_ids": [
+        842,
+        1024,
+        869
+      ],
+      "fused_candidate_ids": [
+        842,
+        1024,
+        869
+      ]
+    },
+    {
+      "sample_id": "8ee035a9-057",
+      "expected_pokemon_id": 94,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        382,
+        314,
+        525
+      ],
+      "raw_visual_candidate_ids": [
+        382,
+        314,
+        525
+      ],
+      "fused_candidate_ids": [
+        382,
+        314,
+        525
+      ]
+    },
+    {
+      "sample_id": "6a6acb31-7fe",
+      "expected_pokemon_id": 130,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        1024,
+        989,
+        486
+      ],
+      "raw_visual_candidate_ids": [
+        1024,
+        989,
+        486
+      ],
+      "fused_candidate_ids": [
+        1024,
+        989,
+        486
+      ]
+    },
+    {
+      "sample_id": "2620c00a-31d",
+      "expected_pokemon_id": 136,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        25,
+        5,
+        26
+      ],
+      "raw_visual_candidate_ids": [
+        25,
+        5,
+        26
+      ],
+      "fused_candidate_ids": [
+        25,
+        5,
+        26
+      ]
+    },
+    {
+      "sample_id": "51497224-3e2",
+      "expected_pokemon_id": 2,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        495,
+        113,
+        3
+      ],
+      "raw_visual_candidate_ids": [
+        495,
+        113,
+        3
+      ],
+      "fused_candidate_ids": [
+        495,
+        113,
+        3
+      ]
+    },
+    {
+      "sample_id": "4fc684dc-670",
+      "expected_pokemon_id": 3,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        495,
+        259,
+        482
+      ],
+      "raw_visual_candidate_ids": [
+        495,
+        259,
+        482
+      ],
+      "fused_candidate_ids": [
+        495,
+        259,
+        482
+      ]
+    },
+    {
+      "sample_id": "2282a838-baf",
+      "expected_pokemon_id": 8,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        5,
+        385,
+        154
+      ],
+      "raw_visual_candidate_ids": [
+        5,
+        385,
+        154
+      ],
+      "fused_candidate_ids": [
+        5,
+        136,
+        154
+      ]
+    },
+    {
+      "sample_id": "319d0659-82d",
+      "expected_pokemon_id": 54,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        59,
+        248,
+        109
+      ],
+      "raw_visual_candidate_ids": [
+        59,
+        248,
+        109
+      ],
+      "fused_candidate_ids": [
+        5,
+        59,
+        109
+      ]
+    },
+    {
+      "sample_id": "3551102e-ff6",
+      "expected_pokemon_id": 54,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        58,
+        383,
+        501
+      ],
+      "raw_visual_candidate_ids": [
+        58,
+        383,
+        501
+      ],
+      "fused_candidate_ids": [
+        58,
+        93,
+        383
+      ]
+    },
+    {
+      "sample_id": "f89be581-b49",
+      "expected_pokemon_id": 104,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        2,
+        140,
+        480
+      ],
+      "raw_visual_candidate_ids": [
+        2,
+        140,
+        480
+      ],
+      "fused_candidate_ids": [
+        2,
+        71,
+        140
+      ]
+    },
+    {
+      "sample_id": "0bca1500-fc1",
+      "expected_pokemon_id": 113,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        3,
+        2,
+        496
+      ],
+      "raw_visual_candidate_ids": [
+        3,
+        2,
+        496
+      ],
+      "fused_candidate_ids": [
+        3,
+        2,
+        496
+      ]
+    },
+    {
+      "sample_id": "e82f3f88-3a6",
+      "expected_pokemon_id": 134,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        729,
+        196,
+        4
+      ],
+      "raw_visual_candidate_ids": [
+        729,
+        196,
+        4
+      ],
+      "fused_candidate_ids": [
+        729,
+        196,
+        4
+      ]
+    },
+    {
+      "sample_id": "87808f0a-619",
+      "expected_pokemon_id": 135,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        145,
+        59,
+        499
+      ],
+      "raw_visual_candidate_ids": [
+        145,
+        59,
+        499
+      ],
+      "fused_candidate_ids": [
+        145,
+        59,
+        134
+      ]
+    },
+    {
+      "sample_id": "b584f60f-0af",
+      "expected_pokemon_id": 136,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        52,
+        8,
+        5
+      ],
+      "raw_visual_candidate_ids": [
+        52,
+        8,
+        5
+      ],
+      "fused_candidate_ids": [
+        5,
+        8,
+        52
+      ]
+    },
+    {
+      "sample_id": "4160864a-852",
+      "expected_pokemon_id": 143,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        934,
+        1000,
+        128
+      ],
+      "raw_visual_candidate_ids": [
+        934,
+        1000,
+        128
+      ],
+      "fused_candidate_ids": [
+        934,
+        1000,
+        128
+      ]
+    },
+    {
+      "sample_id": "694a23d1-fdc",
+      "expected_pokemon_id": 143,
+      "object_kind": "plush",
+      "visual_candidate_ids": [
+        931,
+        933,
+        777
+      ],
+      "raw_visual_candidate_ids": [
+        931,
+        933,
+        777
+      ],
+      "fused_candidate_ids": [
+        931,
+        933,
+        777
+      ]
+    },
+    {
+      "sample_id": "2fc49099-681",
+      "expected_pokemon_id": 144,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        730,
+        109,
+        156
+      ],
+      "raw_visual_candidate_ids": [
+        730,
+        109,
+        156
+      ],
+      "fused_candidate_ids": [
+        730,
+        109,
+        156
+      ]
+    },
+    {
+      "sample_id": "18eaa411-f94",
+      "expected_pokemon_id": 146,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        71,
+        813,
+        145
+      ],
+      "raw_visual_candidate_ids": [
+        71,
+        813,
+        145
+      ],
+      "fused_candidate_ids": [
+        71,
+        4,
+        145
+      ]
+    },
+    {
+      "sample_id": "7f214d5d-9e1",
+      "expected_pokemon_id": 152,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        59,
+        650,
+        251
+      ],
+      "raw_visual_candidate_ids": [
+        59,
+        650,
+        251
+      ],
+      "fused_candidate_ids": [
+        59,
+        251,
+        380
+      ]
+    },
+    {
+      "sample_id": "7ce6faae-5f3",
+      "expected_pokemon_id": 153,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        254,
+        249,
+        251
+      ],
+      "raw_visual_candidate_ids": [
+        254,
+        249,
+        251
+      ],
+      "fused_candidate_ids": [
+        109,
+        249,
+        251
+      ]
+    },
+    {
+      "sample_id": "a0e1a45e-3b2",
+      "expected_pokemon_id": 154,
+      "object_kind": "figure_or_toy",
+      "visual_candidate_ids": [
+        259,
+        481,
+        5
+      ],
+      "raw_visual_candidate_ids": [
+        259,
+        481,
+        5
+      ],
+      "fused_candidate_ids": [
+        259,
+        481,
+        5
+      ]
+    }
+  ],
+  "interpretation": "hybrid_loo: field leave-one-out for all kinds; plush additionally UNION in-game derived (separate mean-centering + field rank bonus). Figure keeps field-only LOO because same-species merch peers are denser. Does not claim Generation-wide 90% until coverage gates are met."
+}

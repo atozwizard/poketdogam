@@ -34,6 +34,7 @@ def export_sqlite(
     with closing(sqlite3.connect(db_path)) as conn:
         conn.execute("pragma foreign_keys = on")
         _create_schema(conn)
+        conn.execute("pragma user_version = 1")
         _insert_rows(conn, "pokemon_species", species)
         _insert_rows(conn, "pokemon_forms", [_strip_runtime_fields(row) for row in forms])
         _insert_rows(conn, "pokemon_stats", stats)
@@ -47,6 +48,10 @@ def export_sqlite(
             values (?, ?, ?, ?)
             """,
             (dataset_version, len(species), built_at, json.dumps(sources, ensure_ascii=False)),
+        )
+        conn.execute(
+            "insert into schema_meta(schema_version, built_at) values (?, ?)",
+            (1, built_at),
         )
         conn.commit()
 
@@ -75,6 +80,11 @@ def _create_schema(conn: sqlite3.Connection) -> None:
             height_m real,
             weight_kg real,
             rarity_tier text,
+            canonical_key text,
+            record_status text not null default 'canonical',
+            localization_status text not null default 'complete',
+            category_en text,
+            ability_en text,
             source text not null,
             updated_at text not null,
             unique(pokemon_id, form_name)
@@ -82,6 +92,7 @@ def _create_schema(conn: sqlite3.Connection) -> None:
 
         create index idx_pokemon_forms_type1 on pokemon_forms(type1);
         create index idx_pokemon_forms_type2 on pokemon_forms(type2);
+        create index idx_pokemon_forms_pokemon on pokemon_forms(pokemon_id);
 
         create table pokemon_stats (
             form_id text primary key references pokemon_forms(form_id),
@@ -103,6 +114,8 @@ def _create_schema(conn: sqlite3.Connection) -> None:
             condition_json text not null default '{}',
             updated_at text not null
         );
+        create index idx_evolution_from on evolution_rules(from_form_id);
+        create index idx_evolution_to on evolution_rules(to_form_id);
 
         create table type_chart (
             attack_type text not null,
@@ -153,6 +166,11 @@ def _create_schema(conn: sqlite3.Connection) -> None:
             sources_json text not null
         );
 
+        create table schema_meta (
+            schema_version integer primary key,
+            built_at text not null
+        );
+
         create table dex_passages (
             passage_id text primary key,
             form_id text not null references pokemon_forms(form_id),
@@ -160,11 +178,26 @@ def _create_schema(conn: sqlite3.Connection) -> None:
             title text not null,
             body text not null,
             searchable_text text not null,
-            embedding_csv text not null,
+            embedding_blob blob not null,
             updated_at text not null
         );
         create index idx_dex_passages_form on dex_passages(form_id);
         create index idx_dex_passages_facet on dex_passages(facet);
+
+        create table visual_reference_embeddings (
+            reference_id text primary key,
+            form_id text not null references pokemon_forms(form_id),
+            model_id text not null,
+            embedding_blob blob not null,
+            dimension integer not null,
+            reference_kind text not null,
+            source_name text not null,
+            source_url_sha256 text not null,
+            generation_scope integer not null,
+            created_at text not null
+        );
+        create index idx_visual_reference_form on visual_reference_embeddings(form_id);
+        create index idx_visual_reference_model on visual_reference_embeddings(model_id);
         """
     )
 
@@ -181,7 +214,13 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict[str, obje
 
 def _strip_runtime_fields(row: dict[str, object]) -> dict[str, object]:
     blocked = {"names", "aliases", "evolves_from_id"}
-    return {key: value for key, value in row.items() if key not in blocked}
+    cleaned = {key: value for key, value in row.items() if key not in blocked}
+    cleaned.setdefault("canonical_key", f"national:{row['pokemon_id']}:{row['form_name']}")
+    cleaned.setdefault("record_status", "canonical")
+    cleaned.setdefault("localization_status", "complete")
+    cleaned.setdefault("category_en", None)
+    cleaned.setdefault("ability_en", None)
+    return cleaned
 
 
 def main() -> None:

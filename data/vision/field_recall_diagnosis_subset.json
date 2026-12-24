@@ -1,0 +1,318 @@
+{
+  "subset_n": 20,
+  "rates": {
+    "n": 20,
+    "sprite_top3": 0.05,
+    "phys_loo_top3": 0.45,
+    "fused_sprite_top3": 0.2,
+    "ocr_nonempty": 1.0
+  },
+  "sprite_in_top50": 10,
+  "sprite_median_rank_when_present": 8.0,
+  "fail_examples": [
+    {
+      "sample_id": "59075102-781",
+      "exp": 25,
+      "kind": "figure_or_toy",
+      "sprite_rank": 8,
+      "sprite_top": [
+        939,
+        815,
+        825,
+        189,
+        842
+      ],
+      "phys_loo_top": [
+        43,
+        59,
+        98
+      ],
+      "fused": [
+        133,
+        65,
+        681
+      ],
+      "ocr_chars": 408,
+      "ocr_preview": "SH gc\nほこ      _ Sy = い                       ㆍ\n.         > e"
+    },
+    {
+      "sample_id": "068a79d0-99b",
+      "exp": 25,
+      "kind": "figure_or_toy",
+      "sprite_rank": null,
+      "sprite_top": [
+        978,
+        331,
+        310,
+        467,
+        986
+      ],
+      "phys_loo_top": [
+        656,
+        25,
+        59
+      ],
+      "fused": [
+        80,
+        941,
+        774
+      ],
+      "ocr_chars": 46,
+      "ocr_preview": "EVERYDAY\nLOW PRICES\n7\nToys\nLOWPYDAY\nLOW PRICES"
+    },
+    {
+      "sample_id": "7dbc31c3-bee",
+      "exp": 59,
+      "kind": "figure_or_toy",
+      "sprite_rank": null,
+      "sprite_top": [
+        31,
+        69,
+        105,
+        65,
+        460
+      ],
+      "phys_loo_top": [
+        59,
+        98,
+        77
+      ],
+      "fused": [
+        257,
+        797
+      ],
+      "ocr_chars": 68,
+      "ocr_preview": "Zi\neS Nees         S       =                 |\nーーンーンンンズ  6  "
+    },
+    {
+      "sample_id": "e1450848-460",
+      "exp": 59,
+      "kind": "figure_or_toy",
+      "sprite_rank": null,
+      "sprite_top": [
+        58,
+        389,
+        65,
+        88,
+        560
+      ],
+      "phys_loo_top": [
+        59,
+        77,
+        43
+      ],
+      "fused": [
+        142,
+        153,
+        681
+      ],
+      "ocr_chars": 184,
+      "ocr_preview": "=のさ       Ay                  ;          7\n, , ae           "
+    },
+    {
+      "sample_id": "a6acd3ca-5db",
+      "exp": 59,
+      "kind": "figure_or_toy",
+      "sprite_rank": null,
+      "sprite_top": [
+        815,
+        257,
+        627,
+        255,
+        427
+      ],
+      "phys_loo_top": [
+        59,
+        25,
+        77
+      ],
+      "fused": [
+        460,
+        681,
+        847
+      ],
+      "ocr_chars": 82,
+      "ocr_preview": "q  |                                         +. ~        as\n"
+    },
+    {
+      "sample_id": "eaf37309-a94",
+      "exp": 59,
+      "kind": "figure_or_toy",
+      "sprite_rank": 8,
+      "sprite_top": [
+        811,
+        927,
+        427,
+        126,
+        250
+      ],
+      "phys_loo_top": [
+        59,
+        77,
+        98
+      ],
+      "fused": [
+        142,
+        681,
+        103
+      ],
+      "ocr_chars": 61,
+      "ocr_preview": "z\nnoe   =    -\n~ 2 이        ‘\n6         ・              `\nae\n"
+    },
+    {
+      "sample_id": "f5070e4f-4d0",
+      "exp": 656,
+      "kind": "plush",
+      "sprite_rank": null,
+      "sprite_top": [
+        752,
+        511,
+        179,
+        580,
+        924
+      ],
+      "phys_loo_top": [
+        25,
+        59,
+        647
+      ],
+      "fused": [
+        752,
+        511,
+        179
+      ],
+      "ocr_chars": 31,
+      "ocr_preview": "0.0\nParcnn\n19.99\n19.99\né\n 80802"
+    },
+    {
+      "sample_id": "bc500c9a-1a1",
+      "exp": 58,
+      "kind": "plush",
+      "sprite_rank": 8,
+      "sprite_top": [
+        133,
+        877,
+        39,
+        506,
+        810
+      ],
+      "phys_loo_top": [
+        58,
+        258,
+        647
+      ],
+      "fused": [
+        133,
+        877,
+        39
+      ],
+      "ocr_chars": 6,
+      "ocr_preview": "い、\nSFR"
+    },
+    {
+      "sample_id": "312066ec-fae",
+      "exp": 647,
+      "kind": "plush",
+      "sprite_rank": 5,
+      "sprite_top": [
+        698,
+        633,
+        749,
+        985,
+        647
+      ],
+      "phys_loo_top": [
+        77,
+        258,
+        58
+      ],
+      "fused": [
+        698,
+        633,
+        749
+      ],
+      "ocr_chars": 3,
+      "ocr_preview": "~\nに"
+    },
+    {
+      "sample_id": "1f885fb2-f2f",
+      "exp": 58,
+      "kind": "plush",
+      "sprite_rank": 8,
+      "sprite_top": [
+        238,
+        216,
+        25,
+        922,
+        810
+      ],
+      "phys_loo_top": [
+        58,
+        258,
+        25
+      ],
+      "fused": [
+        238,
+        216,
+        25
+      ],
+      "ocr_chars": 5,
+      "ocr_preview": "N 시\n0"
+    },
+    {
+      "sample_id": "b1bcbd1e-173",
+      "exp": 77,
+      "kind": "user_screenshot",
+      "sprite_rank": null,
+      "sprite_top": [
+        878,
+        185,
+        877,
+        903,
+        812
+      ],
+      "phys_loo_top": [
+        59,
+        647,
+        43
+      ],
+      "fused": [
+        10,
+        169,
+        301
+      ],
+      "ocr_chars": 10,
+      "ocr_preview": "x\n9  At\na."
+    },
+    {
+      "sample_id": "e3dba018-f33",
+      "exp": 43,
+      "kind": "user_screenshot",
+      "sprite_rank": null,
+      "sprite_top": [
+        202,
+        1017,
+        951,
+        642,
+        995
+      ],
+      "phys_loo_top": [
+        25,
+        77,
+        258
+      ],
+      "fused": [
+        202,
+        1017,
+        951
+      ],
+      "ocr_chars": 17,
+      "ocr_preview": "=        aioe\nhls"
+    }
+  ],
+  "root_cause_notes": [
+    "benchmark_field_photos uses include_physical=False (sprite/in-game embeddings only)",
+    "DB has 11358 pokeapi-sprite refs vs 174 open_license_field_photo_derived",
+    "physical LOO historically ~0.69@3 on larger set; sprite transfer near zero"
+  ]
+}

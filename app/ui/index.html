@@ -3,17 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Poketdogam Rotom Dex OS</title>
-    <link rel="icon" href="/ui/assets/rotomu/rotom-phone.png" type="image/png">
+    <title>포켓도감 PoC · 로컬 카드 스캔</title>
+    <meta name="description" content="OCR과 이미지 임베딩, 로컬 도감으로 포켓몬 폼을 찾는 비상업 PoC">
+    <link rel="icon" href="/ui/assets/rotom-core.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/ui/styles.css">
   </head>
   <body>
     <div class="dex-stage">
-      <aside class="ref-rail" aria-hidden="true">
-        <img src="/ui/assets/rotomu/pokedex-kanto.png" alt="">
-        <img src="/ui/assets/rotomu/pokedex-sinnoh.png" alt="">
-      </aside>
-
       <main class="dex-shell" data-mood="idle">
         <header class="dex-lid">
           <div class="lens-cluster">
@@ -23,29 +19,25 @@
             <span class="status-dot is-green"></span>
           </div>
           <div class="rotom-face" id="rotomFace" aria-hidden="true">
-            <img class="rotom-device" src="/ui/assets/rotomu/rotom-phone.png" alt="">
-            <div class="face-screen" data-expression="idle">
-              <span class="eye left"></span>
-              <span class="eye right"></span>
-              <span class="mouth"></span>
-            </div>
+            <img class="rotom-device" src="/ui/assets/rotom-core.svg" alt="">
           </div>
           <div class="lid-copy">
-            <p class="eyebrow">Rotom Dex OS</p>
-            <h1>포켓덱스</h1>
-            <p id="rotomLine" class="rotom-line">렌즈 대기 중이다-로.</p>
+            <p class="eyebrow">로토무폰 · 1–9세대</p>
+            <h1>포켓도감</h1>
+            <p id="rotomLine" class="rotom-line">카드·인형·굿즈·스크린샷, 어떤 세대든 선명하게 보여줘-로.</p>
+            <span class="poc-badge">개인용 · 맞춘 종의 공식 일러스트를 표시</span>
           </div>
           <dl class="system-meta">
             <div>
-              <dt>Dataset</dt>
+              <dt>데이터</dt>
               <dd id="datasetVersion">checking</dd>
             </div>
             <div>
-              <dt>Status</dt>
-              <dd id="systemStatus">idle</dd>
+              <dt>상태</dt>
+              <dd id="systemStatus">준비</dd>
             </div>
             <div>
-              <dt>LLM</dt>
+              <dt>답변 엔진</dt>
               <dd id="llmRuntime">template</dd>
             </div>
           </dl>
@@ -56,7 +48,7 @@
           <button class="nav-button" type="button" data-target="detailPanel">상세</button>
           <button class="nav-button" type="button" data-target="chatPanel">대화</button>
           <button class="nav-button" type="button" data-target="voicePanel">음성</button>
-          <button class="nav-button" type="button" data-target="collectionPanel">저장</button>
+          <button class="nav-button" type="button" data-target="collectionPanel">내 도감</button>
         </nav>
 
         <div class="hinge"></div>
@@ -64,55 +56,126 @@
         <div class="workspace">
           <section id="scanPanel" class="tool-panel scan-panel" aria-labelledby="scanTitle">
             <div class="panel-heading">
-              <p class="eyebrow">Scan Lens</p>
-              <h2 id="scanTitle">로토무 렌즈</h2>
+              <div>
+                <p class="eyebrow">1 · 이미지 스캔</p>
+                <h2 id="scanTitle">카드·인형·굿즈·스크린샷 찾기</h2>
+              </div>
+              <span class="status-pill">원본 미저장</span>
             </div>
+            <p class="panel-lead">1–9세대 전종을 대상으로, 대상을 안내선 안에 70% 이상 채우세요. 카드는 위쪽 ‘카드명 영역’에 한글·영문 이름이 들어오게 맞춘 뒤 촬영하세요.</p>
 
             <div class="lens" id="lens">
+              <video
+                id="cameraPreview"
+                class="camera-preview"
+                aria-label="포켓몬 촬영 카메라 미리보기"
+                autoplay
+                muted
+                playsinline
+                hidden
+              ></video>
+              <img id="scanPreview" class="scan-preview" alt="선택한 포켓몬 이미지 미리보기" hidden>
               <div class="scan-beam"></div>
-              <div class="reticle">
+              <div class="reticle" aria-hidden="true">
                 <span></span><span></span><span></span><span></span>
+                <div class="name-band" title="카드명 영역">
+                  <small>카드명 영역</small>
+                </div>
               </div>
-              <div class="lens-readout">
-                <strong id="lensState">READY</strong>
-                <small id="lensScore">match --</small>
+              <div class="lens-readout" aria-live="polite">
+                <strong id="lensState">준비</strong>
+                <small id="lensScore">후보 점수 --</small>
               </div>
             </div>
 
-            <div class="fixture-row">
-              <button type="button" class="chip" data-sample="피카추&#10;HP 60&#10;전광석화">피카추</button>
-              <button type="button" class="chip" data-sample="꼬북이&#10;물대포">꼬북이</button>
-              <button type="button" class="chip" data-sample="복숭 악동 특성 독꼭두각시">복숭악동</button>
+            <div class="camera-actions" aria-label="카메라 촬영">
+              <button id="startCameraButton" class="primary-command" type="button">카메라 켜기</button>
+              <button id="captureButton" class="capture-command" type="button" disabled>사진 촬영</button>
+              <label class="secondary-command upload-command" for="cameraInput">갤러리에서 선택</label>
+              <input id="cameraInput" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,image/tiff" capture="environment">
             </div>
-
-            <label class="field-label" for="ocrText">OCR Text</label>
-            <textarea id="ocrText" spellcheck="false">피카추
-HP 60
-전광석화</textarea>
+            <p id="uploadHint" class="upload-hint" aria-live="polite">
+              카메라는 이 렌즈 안에서만 동작합니다. 촬영본은 분석 중에만 사용하며 저장하지 않습니다.
+            </p>
 
             <div class="command-row">
-              <button id="scanButton" class="primary-command" type="button">스캔</button>
-              <button id="clearButton" class="secondary-command" type="button">초기화</button>
+              <button id="imageScanButton" class="primary-command" type="button" disabled>촬영 이미지 분석</button>
+              <button id="clearButton" class="secondary-command" type="button">다시 시작</button>
             </div>
+
+            <section class="name-register" aria-labelledby="nameRegisterTitle">
+              <div class="panel-heading compact">
+                <div>
+                  <p class="eyebrow">사진 없이도 · 기본 경로</p>
+                  <h3 id="nameRegisterTitle">이름으로 찾아 내 도감에 등록</h3>
+                </div>
+              </div>
+              <p id="nameRegisterLead" class="name-register-lead">
+                1–1025종은 이미 로컬 도감에 있습니다. 새 종을 만들지 않습니다.
+                이름을 검색해 폼을 고른 뒤, 상세에서 <strong>내 도감에 등록</strong>하세요.
+              </p>
+              <label class="field-label" for="searchInput">포켓몬 이름</label>
+              <div class="search-row">
+                <input id="searchInput" type="search" placeholder="예: 피카츄, 이브이, 냐오부, 이상해씨" autocomplete="off" aria-describedby="nameRegisterLead">
+                <button id="searchButton" class="primary-command" type="button">찾아 등록</button>
+              </div>
+            </section>
+
+            <details class="developer-tools">
+              <summary>개발용 OCR 텍스트 테스트</summary>
+              <p>아래 입력은 실제 이미지 OCR 성능 지표에 포함되지 않습니다.</p>
+              <div class="fixture-row">
+                <button type="button" class="chip" data-sample="피카추&#10;HP 60&#10;전광석화">피카추 샘플</button>
+                <button type="button" class="chip" data-sample="꼬북이&#10;물대포">꼬부기 샘플</button>
+                <button type="button" class="chip" data-sample="복숭 악동 특성 독꼭두각시">복숭악동 샘플</button>
+              </div>
+              <label class="field-label" for="ocrText">테스트 텍스트</label>
+              <textarea id="ocrText" spellcheck="false" placeholder="테스트할 OCR 텍스트"></textarea>
+              <button id="scanButton" class="secondary-command full-width" type="button">텍스트 매처 테스트</button>
+            </details>
 
             <div class="candidate-zone">
               <div class="panel-heading compact">
-                <p class="eyebrow">Top Candidates</p>
-                <h3>후보</h3>
+                <p class="eyebrow">2 · 사용자 확인</p>
+                <h3>인식 후보</h3>
               </div>
               <div id="candidateList" class="candidate-list"></div>
+              <p id="scanGuidance" class="save-hint" aria-live="polite">이미지를 찍거나 위에서 이름을 검색하면 후보가 표시됩니다. 후보를 고른 뒤 내 도감에 등록하세요.</p>
             </div>
+
+            <aside class="recognition-evidence" aria-labelledby="recognitionEvidenceTitle">
+              <strong id="recognitionEvidenceTitle">인식 근거를 섞지 않고 보여드려요</strong>
+              <p>파생 이미지 실험과 실물 필드 결과는 다른 지표입니다. 아래 수치는 확률이 아니라 검증 세트의 Top-3 재현율입니다.</p>
+              <dl class="evidence-grid">
+                <div>
+                  <dt>제품 기본 경로</dt>
+                  <dd id="productEvidence">전세대 공개 탐색 · 확인 중</dd>
+                </div>
+                <div>
+                  <dt>세대 힌트 실험</dt>
+                  <dd id="labEvidence">파생 이미지 랩 지표 · 제품 성능 아님</dd>
+                </div>
+                <div>
+                  <dt>실물 필드 파일럿</dt>
+                  <dd id="fieldEvidence">표본 범위 확인 중</dd>
+                </div>
+              </dl>
+              <small>일러스트 주소는 로컬 PokeAPI 캐시에서 읽습니다. 그림 파일은 이 저장소에 넣지 않습니다.</small>
+            </aside>
           </section>
 
           <section id="detailPanel" class="tool-panel detail-panel" aria-labelledby="detailTitle">
             <div class="panel-heading">
-              <p class="eyebrow">Memory Folder</p>
-              <h2 id="detailTitle">도감 상세</h2>
+              <div>
+                <p class="eyebrow">3 · 사실 확인</p>
+                <h2 id="detailTitle">도감 상세</h2>
+              </div>
             </div>
-            <div id="detailEmpty" class="empty-state">LOCK-ON 없음</div>
+            <div id="detailEmpty" class="empty-state">확정된 포켓몬이 없습니다.</div>
             <article id="detailCard" class="detail-card" hidden>
               <div class="detail-hero">
-                <img src="/ui/assets/rotomu/rotom-expressions.png" alt="" class="detail-stamp">
+                <img id="detailArtwork" class="detail-artwork" alt="" hidden>
+                <img id="detailStamp" src="/ui/assets/rotom-core.svg" alt="" class="detail-stamp">
                 <div>
                   <p class="dex-number" id="detailNumber">No.---</p>
                   <h3 id="detailName">-</h3>
@@ -120,37 +183,70 @@ HP 60
                 </div>
               </div>
               <div id="typeBadges" class="type-badges"></div>
+              <p id="detailFieldLens" class="field-lens-hint" hidden></p>
               <dl class="detail-grid">
-                <div><dt>Height</dt><dd id="detailHeight">-</dd></div>
-                <div><dt>Weight</dt><dd id="detailWeight">-</dd></div>
-                <div><dt>Form</dt><dd id="detailForm">-</dd></div>
-                <div><dt>Version</dt><dd id="detailVersion">-</dd></div>
+                <div><dt>키</dt><dd id="detailHeight">-</dd></div>
+                <div><dt>몸무게</dt><dd id="detailWeight">-</dd></div>
+                <div><dt>폼</dt><dd id="detailForm">-</dd></div>
+                <div><dt>세대</dt><dd id="detailGeneration">-</dd></div>
+                <div><dt>데이터 버전</dt><dd id="detailVersion">-</dd></div>
               </dl>
               <div id="statBars" class="stat-bars"></div>
-              <button id="saveButton" class="secondary-command full-width" type="button">컬렉션 저장</button>
+              <section class="detail-section" aria-labelledby="matchupTitle">
+                <h4 id="matchupTitle">방어 상성</h4>
+                <div id="typeMatchups" class="matchup-list"></div>
+              </section>
+              <section class="detail-section" aria-labelledby="evolutionTitle">
+                <h4 id="evolutionTitle">진화 조건</h4>
+                <div id="evolutionList" class="evolution-list"></div>
+              </section>
+              <aside class="source-card" aria-label="데이터 출처">
+                <strong>데이터 사용 범위</strong>
+                <span id="detailSource">-</span>
+                <span id="detailUpdated">-</span>
+                <span>사실 필드와 함께, 맞춘 종의 공식 일러스트를 표시합니다.</span>
+              </aside>
+              <button id="saveButton" class="primary-command full-width" type="button">내 도감에 등록</button>
+              <div class="detail-audio-actions">
+                <button id="detailCryButton" class="secondary-command" type="button" disabled>
+                  울음소리 듣기
+                </button>
+                <button id="detailNarrationButton" class="primary-command" type="button" disabled>
+                  로토무 설명 듣기
+                </button>
+              </div>
+              <label class="auto-narration-option" for="detailAutoAudio">
+                <input id="detailAutoAudio" type="checkbox">
+                <span>인식 시 울음소리·로토무 안내 자동 재생</span>
+              </label>
+              <p id="saveHint" class="save-hint">후보를 확정하면 내 도감(컬렉션)에 등록할 수 있습니다.</p>
             </article>
           </section>
 
           <section id="chatPanel" class="tool-panel chat-panel" aria-labelledby="chatTitle">
             <div class="panel-heading">
-              <p class="eyebrow">Rotom Talk</p>
-              <h2 id="chatTitle">로토 대화</h2>
+              <div>
+                <p class="eyebrow">4 · 근거 기반 질문</p>
+                <h2 id="chatTitle">도감 파트너</h2>
+              </div>
               <span id="llmBadge" class="status-pill">template</span>
             </div>
             <div id="chatLog" class="chat-log" aria-live="polite">
-              <div class="speech is-rotom">무엇이 궁금한지 말해줘-로.</div>
+              <div class="speech is-rotom">포켓몬을 선택한 뒤 약점·진화·종족값을 물어봐-로.</div>
             </div>
             <div id="suggestRow" class="suggest-row"></div>
             <div class="chat-input-row">
-              <input id="chatInput" type="text" value="피카츄 알려줘" aria-label="대화 입력">
+              <input id="chatInput" type="text" placeholder="예: 약점은 뭐야?" aria-label="대화 입력">
               <button id="chatButton" class="primary-command" type="button">전송</button>
             </div>
           </section>
 
           <section id="voicePanel" class="tool-panel voice-panel" aria-labelledby="voiceTitle">
             <div class="panel-heading">
-              <p class="eyebrow">Voice Core</p>
-              <h2 id="voiceTitle">STS 보이스</h2>
+              <div>
+                <p class="eyebrow">선택 기능 · PoC</p>
+                <h2 id="voiceTitle">브라우저 음성 프리뷰</h2>
+              </div>
               <span id="voiceStatus" class="status-pill is-waiting">preview</span>
             </div>
             <div class="voice-core" aria-hidden="true">
@@ -159,14 +255,18 @@ HP 60
               <span class="voice-wave"></span>
             </div>
             <dl class="voice-grid">
-              <div><dt>Source</dt><dd>허가 음성</dd></div>
-              <div><dt>Mode</dt><dd id="voiceMode">preview</dd></div>
-              <div><dt>Style</dt><dd id="voiceStyleLabel">전기 디바이스</dd></div>
-              <div><dt>Policy</dt><dd id="voicePolicy">독자 합성</dd></div>
+              <div><dt>음성 출처</dt><dd>브라우저 시스템 음성</dd></div>
+              <div><dt>실행 방식</dt><dd id="voiceMode">preview</dd></div>
+              <div><dt>스타일</dt><dd id="voiceStyleLabel">전기 디바이스</dd></div>
+              <div><dt>정책</dt><dd id="voicePolicy">독자 합성</dd></div>
             </dl>
             <div class="voice-controls">
-              <label class="field-label" for="voiceScript">Preview Text</label>
+              <label class="field-label" for="voiceScript">선택 폼 기반 낭독 문장</label>
               <textarea id="voiceScript" spellcheck="false">분석 완료다-로. 로컬 도감 메모리와 연결됐다-로.</textarea>
+              <label class="auto-narration-option" for="autoNarration">
+                <input id="autoNarration" type="checkbox">
+                <span>인식 시 울음소리·로토무 안내 자동 재생</span>
+              </label>
               <div class="segmented-row" role="group" aria-label="보이스 스타일">
                 <button class="voice-option is-active" type="button" data-voice-style="electric_device">전기</button>
                 <button class="voice-option" type="button" data-voice-style="bright_guide">맑음</button>
@@ -174,11 +274,11 @@ HP 60
               </div>
               <div class="range-grid">
                 <label class="range-control" for="voicePitch">
-                  <span>Pitch</span>
-                  <input id="voicePitch" type="range" min="0.7" max="1.7" step="0.05" value="1.18">
+                  <span>음높이</span>
+                  <input id="voicePitch" type="range" min="0.7" max="1.7" step="0.05" value="0.90">
                 </label>
                 <label class="range-control" for="voiceSpeed">
-                  <span>Speed</span>
+                  <span>말하기 속도</span>
                   <input id="voiceSpeed" type="range" min="0.75" max="1.35" step="0.05" value="1.08">
                 </label>
               </div>
@@ -191,20 +291,86 @@ HP 60
 
           <section id="collectionPanel" class="tool-panel collection-panel" aria-labelledby="collectionTitle">
             <div class="panel-heading">
-              <p class="eyebrow">Local Box</p>
-              <h2 id="collectionTitle">컬렉션</h2>
+              <div>
+                <p class="eyebrow">5 · 기기 내 발견 기록</p>
+                <h2 id="collectionTitle">내 도감</h2>
+              </div>
+              <span id="collectionCount" class="status-pill">0종</span>
             </div>
+            <p class="panel-lead">
+              여기에는 발견한 종만 쌓입니다. 도감 본체(1–1025종)는 이미 기기에 있고, 스캔·이름 검색으로 등록합니다.
+            </p>
+            <section class="generation-progress-section" aria-labelledby="generationProgressTitle">
+              <div class="panel-heading compact">
+                <p class="eyebrow">내가 채운 전세대 기록</p>
+                <h3 id="generationProgressTitle">세대별 수집률</h3>
+              </div>
+              <div id="generationProgress" class="generation-progress" aria-live="polite"></div>
+            </section>
+            <section
+              id="fieldGapSection"
+              class="field-gap-section"
+              aria-labelledby="fieldGapTitle"
+              hidden
+            >
+              <div class="panel-heading compact">
+                <div>
+                  <p class="eyebrow">오늘 촬영하면 좋아</p>
+                  <h3 id="fieldGapTitle">오늘 실물 등록 추천</h3>
+                </div>
+              </div>
+              <p id="fieldGapRotomLine" class="field-gap-rotom">
+                오늘은 이 인기 종들의 실물 사진을 도감에 채워 줘-로! 카드·인형을 찍고 확정한 뒤 «네»를 눌러 줘-로.
+              </p>
+              <ul id="fieldGapList" class="field-gap-list"></ul>
+            </section>
+            <div class="collection-tools">
+              <input id="collectionFilter" type="search" placeholder="등록한 이름·타입 검색" aria-label="내 도감 검색">
+              <button id="shareCardButton" class="secondary-command" type="button">공유 카드</button>
+              <button id="exportButton" class="secondary-command" type="button">내보내기</button>
+              <button id="clearDataButton" class="danger-command" type="button">내 데이터 삭제</button>
+            </div>
+            <p id="qualitySummary" class="quality-summary">품질 로그 대기 중</p>
             <div id="collectionList" class="collection-list"></div>
+            <aside class="privacy-card" aria-labelledby="contribHintTitle">
+              <strong id="contribHintTitle">실물 렌즈 등록</strong>
+              <p>
+                도감 종은 이미 있어-로. 촬영을 확정하면 로토무가 실물 사진이 없을 때 «등록하시겠습니까?»라고 물어-로.
+                «네»면 사진을 내려받아 도감 inbox에 넣고, 가족 필드 루프로 렌즈에 올려 줘-로.
+              </p>
+            </aside>
+            <aside class="privacy-card">
+              <strong>로컬 개인정보 안내</strong>
+              <p>업로드 이미지는 저장하지 않습니다. 대화는 이어 말하기를 위해 실행 중인 로컬 서버에 최대 30분 보관되며, 위 버튼으로 즉시 삭제할 수 있습니다.</p>
+            </aside>
           </section>
         </div>
       </main>
 
-      <aside class="expression-rail" aria-hidden="true">
-        <img src="/ui/assets/rotomu/rotom-expressions.png" alt="">
-      </aside>
     </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div
+      id="fieldPhotoDialog"
+      class="field-photo-dialog"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="fieldPhotoDialogTitle"
+    >
+      <div class="field-photo-dialog__panel">
+        <p class="eyebrow">로토무</p>
+        <h2 id="fieldPhotoDialogTitle">실물 렌즈 등록</h2>
+        <p id="fieldPhotoDialogPrompt">
+          도감에 등록되어 있지만 실물 사진이 등록되지 않은 개체입니다. 등록하시겠습니까?
+        </p>
+        <div class="field-photo-dialog__actions">
+          <button id="fieldPhotoYes" class="primary-command" type="button">네</button>
+          <button id="fieldPhotoNo" class="secondary-command" type="button">아니오</button>
+        </div>
+      </div>
+    </div>
+    <script src="/ui/camera-quality.js"></script>
     <script src="/ui/app.js"></script>
   </body>
 </html>

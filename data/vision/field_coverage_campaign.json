@@ -1,0 +1,688 @@
+{
+  "campaign": "collector_president_field_coverage",
+  "week": "2026-12-18",
+  "targets": [
+    {
+      "pokemon_id": 131,
+      "name_ko": "라프라스",
+      "name_en": "Lapras",
+      "generation": 1,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 160,
+      "name_ko": "장크로다일",
+      "name_en": "Feraligatr",
+      "generation": 2,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 174,
+      "name_ko": "푸푸린",
+      "name_en": "Igglybuff",
+      "generation": 2,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 183,
+      "name_ko": "마릴",
+      "name_en": "Marill",
+      "generation": 2,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 202,
+      "name_ko": "마자용",
+      "name_en": "Wobbuffet",
+      "generation": 2,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 225,
+      "name_ko": "딜리버드",
+      "name_en": "Delibird",
+      "generation": 2,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 244,
+      "name_ko": "앤테이",
+      "name_en": "Entei",
+      "generation": 2,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 247,
+      "name_ko": "데기라스",
+      "name_en": "Pupitar",
+      "generation": 2,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 253,
+      "name_ko": "나무돌이",
+      "name_en": "Grovyle",
+      "generation": 3,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 379,
+      "name_ko": "레지스틸",
+      "name_en": "Registeel",
+      "generation": 3,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 386,
+      "name_ko": "테오키스",
+      "name_en": "Deoxys",
+      "generation": 3,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 394,
+      "name_ko": "팽태자",
+      "name_en": "Prinplup",
+      "generation": 4,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 500,
+      "name_ko": "염무왕",
+      "name_en": "Emboar",
+      "generation": 5,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 651,
+      "name_ko": "도치보구",
+      "name_en": "Quilladin",
+      "generation": 6,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 652,
+      "name_ko": "브리가론",
+      "name_en": "Chesnaught",
+      "generation": 6,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 723,
+      "name_ko": "빼미스로우",
+      "name_en": "Dartrix",
+      "generation": 7,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 724,
+      "name_ko": "모크나이퍼",
+      "name_en": "Decidueye",
+      "generation": 7,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 726,
+      "name_ko": "냐오히트",
+      "name_en": "Torracat",
+      "generation": 7,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 810,
+      "name_ko": "흥나숭",
+      "name_en": "Grookey",
+      "generation": 8,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 811,
+      "name_ko": "채키몽",
+      "name_en": "Thwackey",
+      "generation": 8,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 812,
+      "name_ko": "고릴타",
+      "name_en": "Rillaboom",
+      "generation": 8,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 817,
+      "name_ko": "누겔레온",
+      "name_en": "Drizzile",
+      "generation": 8,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 818,
+      "name_ko": "인텔리레온",
+      "name_en": "Inteleon",
+      "generation": 8,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 890,
+      "name_ko": "무한다이노",
+      "name_en": "Eternatus",
+      "generation": 8,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 906,
+      "name_ko": "나오하",
+      "name_en": "Sprigatito",
+      "generation": 9,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 907,
+      "name_ko": "나로테",
+      "name_en": "Floragato",
+      "generation": 9,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 908,
+      "name_ko": "마스카나",
+      "name_en": "Meowscarada",
+      "generation": 9,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 910,
+      "name_ko": "악뜨거",
+      "name_en": "Crocalor",
+      "generation": 9,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 911,
+      "name_ko": "라우드본",
+      "name_en": "Skeledirge",
+      "generation": 9,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 914,
+      "name_ko": "웨이니발",
+      "name_en": "Quaquaval",
+      "generation": 9,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 1008,
+      "name_ko": "미라이돈",
+      "name_en": "Miraidon",
+      "generation": 9,
+      "covered_core": true,
+      "status": "in_game_only"
+    }
+  ],
+  "media_kinds": [
+    "card",
+    "plush",
+    "figure_or_toy",
+    "goods",
+    "sticker",
+    "user_screenshot"
+  ],
+  "howto": "공개 Openverse/Commons 수집은 잔여 코어 31종에서 고갈됐다. 이번 주 타깃은 플레이·폰으로 실물 사진을 찍어 등록해 주세요. 대상을 화면의 70% 이상 채우고, 카드는 이름 밴드가 보이게 하세요. 아동·행인이 식별되면 제외합니다. 앱에서 «등록하시겠습니까?» → 기지 전송, 또는 inbox 승격 루프를 씁니다.",
+  "popular_core": {
+    "path": "data/vision/popular_core_species.json",
+    "species_count": 150,
+    "field_covered": 119,
+    "field_gap": 31
+  },
+  "gap": {
+    "missing_species": 863,
+    "covered_species": 162,
+    "eligible_samples": 237,
+    "in_game_embedded_species": 1025,
+    "popular_core_field_covered": 119,
+    "json_out": "/Users/twentyflags/twentyflags/upstage_project/poketdogam/data/vision/field_coverage_gap.json",
+    "csv_out": "/Users/twentyflags/twentyflags/upstage_project/poketdogam/data/vision/field_coverage_gap.csv"
+  },
+  "collection": null,
+  "next_contributor_targets": [
+    {
+      "pokemon_id": 131,
+      "name_en": "Lapras",
+      "name_ko": "라프라스",
+      "generation": 1,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 160,
+      "name_en": "Feraligatr",
+      "name_ko": "장크로다일",
+      "generation": 2,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 174,
+      "name_en": "Igglybuff",
+      "name_ko": "푸푸린",
+      "generation": 2,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 183,
+      "name_en": "Marill",
+      "name_ko": "마릴",
+      "generation": 2,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 202,
+      "name_en": "Wobbuffet",
+      "name_ko": "마자용",
+      "generation": 2,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 225,
+      "name_en": "Delibird",
+      "name_ko": "딜리버드",
+      "generation": 2,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 244,
+      "name_en": "Entei",
+      "name_ko": "앤테이",
+      "generation": 2,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 247,
+      "name_en": "Pupitar",
+      "name_ko": "데기라스",
+      "generation": 2,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 253,
+      "name_en": "Grovyle",
+      "name_ko": "나무돌이",
+      "generation": 3,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 379,
+      "name_en": "Registeel",
+      "name_ko": "레지스틸",
+      "generation": 3,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 386,
+      "name_en": "Deoxys",
+      "name_ko": "테오키스",
+      "generation": 3,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 394,
+      "name_en": "Prinplup",
+      "name_ko": "팽태자",
+      "generation": 4,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 500,
+      "name_en": "Emboar",
+      "name_ko": "염무왕",
+      "generation": 5,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 651,
+      "name_en": "Quilladin",
+      "name_ko": "도치보구",
+      "generation": 6,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 652,
+      "name_en": "Chesnaught",
+      "name_ko": "브리가론",
+      "generation": 6,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 723,
+      "name_en": "Dartrix",
+      "name_ko": "빼미스로우",
+      "generation": 7,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 724,
+      "name_en": "Decidueye",
+      "name_ko": "모크나이퍼",
+      "generation": 7,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 726,
+      "name_en": "Torracat",
+      "name_ko": "냐오히트",
+      "generation": 7,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 810,
+      "name_en": "Grookey",
+      "name_ko": "흥나숭",
+      "generation": 8,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 811,
+      "name_en": "Thwackey",
+      "name_ko": "채키몽",
+      "generation": 8,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 812,
+      "name_en": "Rillaboom",
+      "name_ko": "고릴타",
+      "generation": 8,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 817,
+      "name_en": "Drizzile",
+      "name_ko": "누겔레온",
+      "generation": 8,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 818,
+      "name_en": "Inteleon",
+      "name_ko": "인텔리레온",
+      "generation": 8,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 890,
+      "name_en": "Eternatus",
+      "name_ko": "무한다이노",
+      "generation": 8,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 906,
+      "name_en": "Sprigatito",
+      "name_ko": "나오하",
+      "generation": 9,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 907,
+      "name_en": "Floragato",
+      "name_ko": "나로테",
+      "generation": 9,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 908,
+      "name_en": "Meowscarada",
+      "name_ko": "마스카나",
+      "generation": 9,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 910,
+      "name_en": "Crocalor",
+      "name_ko": "악뜨거",
+      "generation": 9,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 911,
+      "name_en": "Skeledirge",
+      "name_ko": "라우드본",
+      "generation": 9,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 914,
+      "name_en": "Quaquaval",
+      "name_ko": "웨이니발",
+      "generation": 9,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 1008,
+      "name_en": "Miraidon",
+      "name_ko": "미라이돈",
+      "generation": 9,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": true,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 10,
+      "name_en": "Caterpie",
+      "name_ko": "캐터피",
+      "generation": 1,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 11,
+      "name_en": "Metapod",
+      "name_ko": "단데기",
+      "generation": 1,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 12,
+      "name_en": "Butterfree",
+      "name_ko": "버터플",
+      "generation": 1,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 13,
+      "name_en": "Weedle",
+      "name_ko": "뿔충이",
+      "generation": 1,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 14,
+      "name_en": "Kakuna",
+      "name_ko": "딱충이",
+      "generation": 1,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 15,
+      "name_en": "Beedrill",
+      "name_ko": "독침붕",
+      "generation": 1,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 16,
+      "name_en": "Pidgey",
+      "name_ko": "구구",
+      "generation": 1,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 17,
+      "name_en": "Pidgeotto",
+      "name_ko": "피죤",
+      "generation": 1,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "in_game_only"
+    },
+    {
+      "pokemon_id": 18,
+      "name_en": "Pidgeot",
+      "name_ko": "피죤투",
+      "generation": 1,
+      "sample_count": 0,
+      "in_game_embedded": true,
+      "covered_core": false,
+      "status": "in_game_only"
+    }
+  ],
+  "next_actions": [
+    "공개 수집은 잔여 코어 31에서 고갈. 추가 Openverse/Commons 루프를 돌리지 않는다.",
+    "플레이·폰으로 실물 등록 → inbox/기지 전송 → approve → promote → physical index 재빌드",
+    "필요 시 scripts/ingest_field_contribution.py 로 승격"
+  ],
+  "public_collection_exhausted": true,
+  "fill_path": "playtime_phone_contribution"
+}
