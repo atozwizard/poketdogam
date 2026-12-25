@@ -391,6 +391,11 @@ class DexRepository(private val context: Context) {
         }
     }
 
+    /** 모든 종의 한국어 이름. 잘못 들은 이름을 고칠 때 쓴다. */
+    fun speciesNames(): List<String> =
+        database.rawQuery("select name_ko from pokemon_species where pokemon_id between 1 and 1025 order by pokemon_id", null)
+            .use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
+
     /**
      * 대화에 나온 이름으로 기본 모습의 상세를 찾는다. 이름이 정확히 같은 종만 찾으며 [names] 순서를 지킨다.
      */

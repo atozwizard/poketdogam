@@ -118,7 +118,10 @@ class RotomVoiceController(
                 onFinished()
                 return@post
             }
-            whenSpoken(lastId, token) { finishSpeaking(onFinished) }
+            whenSpoken(lastId, token) {
+                // 말끝이 아직 들릴 때 마이크를 켜면 로토무의 목소리를 질문으로 들을 수 있어 잠깐 쉰다.
+                mainHandler.postDelayed({ if (isCurrent(token)) finishSpeaking(onFinished) }, LISTEN_REST_MILLIS)
+            }
         }
     }
 
@@ -216,5 +219,8 @@ class RotomVoiceController(
     private companion object {
         /** 한마디 뒤에 쉬는 시간. 목소리가 갑자기 바뀌는 느낌을 줄인다. */
         const val CHEER_REST_MILLIS = 600L
+
+        /** 대답을 마치고 다시 듣기 전에 쉬는 시간. 블루투스 이어폰은 소리가 조금 늦게 끝난다. */
+        const val LISTEN_REST_MILLIS = 300L
     }
 }

@@ -33,18 +33,36 @@ object RotomTalk {
             subjects.size == 2 && BATTLE.containsMatchIn(text) -> battle(subjects[0], subjects[1])
             subjects.size == 2 -> RotomShortChat.compare(subjects[0], subjects[1], text)
             subjects.size > 2 || ABOUT_ROTOM.containsMatchIn(text) -> null
+            // "강아지는 키가 얼마나 커?"에 화면의 포켓몬으로 답하지 않는다.
+            detail.nameKo !in text && isAboutOtherThing(text) -> null
             OTHER_POKEMON.containsMatchIn(text) ->
                 "다른 포켓몬은 도감에서 같이 찾아보자! 이름을 말해 주면 내가 알려 줄게!"
             STRONGEST.containsMatchIn(text) ->
                 "누가 제일 센지는 나도 아직 몰라! 그래도 네가 좋아하는 포켓몬이 최고지-로!"
-            RotomShortChat.detectFacet(text) != RotomShortChat.Facet.Unknown ->
-                RotomShortChat.answer(detail, text)
+            // "타입:널"의 "타입"은 질문이 아니므로 이름을 빼고 찾는다.
+            RotomShortChat.detectFacet(withoutNames) != RotomShortChat.Facet.Unknown ->
+                RotomShortChat.answer(detail, withoutNames)
+            BARE_STRONG.matches(text) -> RotomShortChat.strength(detail)
             detail.nameKo in text || THIS_POKEMON.containsMatchIn(text) -> introduce(detail, text) ?: lore(detail, text) ?: unlisted(text, gaps)
             // "어디 살아?"처럼 누구인지 말하지 않은 짧은 질문은 화면의 포켓몬을 묻는 말로 본다.
             BARE_LORE.matches(text) -> lore(detail, text) ?: unlisted(text, gaps)
             else -> null
         }
     }
+
+    /** 어른에게 말하라고 답해야 하는 말인지 확인한다. 포켓몬 이름은 미리 빼고 넘긴다. */
+    internal fun needsAdult(text: String): Boolean = DANGER.containsMatchIn(text) || HURT.containsMatchIn(text)
+
+    /** 포켓몬이 아닌 동물이나 가족을 묻는 말인지 확인한다. 이름을 찾지 않고 대화 모델에 맡긴다. */
+    internal fun isAboutOtherThing(text: String): Boolean = OTHER_THING.containsMatchIn(text)
+
+    /** "어디 가면 만나?"처럼 이름 없이 묻는 짧은 질문인지 확인한다. 이런 문장에서는 이름을 찾지 않는다. */
+    internal fun isBareQuestion(text: String): Boolean = BARE_LORE.matches(text) || BARE_STRONG.matches(text)
+
+    /** 도감 자료를 묻는 말인지 확인한다. 이름을 잘못 들었을 때 고쳐 볼 문장을 고르는 데 쓴다. */
+    internal fun isDexQuestion(text: String): Boolean =
+        RotomShortChat.detectFacet(text) != RotomShortChat.Facet.Unknown ||
+            listOf(FOOD, PLACE, HABIT, GENUS, COLOR, GENDER, SKILL, BATTLE, ASK_WHO).any { it.containsMatchIn(text) }
 
     /**
      * 위험한 말에 답한다. [DANGER]에 걸린 말에만 부르며, 어느 상황인지 몰라도 항상 안전 문장을 돌려준다.
@@ -60,7 +78,7 @@ object RotomTalk {
 
     /** "피카츄가 뭐야?"처럼 포켓몬을 소개해 달라는 말에 도감 자료로 답한다. 소개를 묻는 말이 아니면 null이다. */
     private fun introduce(detail: DexDetail, text: String): String? {
-        if (!INTRODUCE.containsMatchIn(text.replace(detail.nameKo, "이 포켓몬")) || detail.types.isEmpty()) return null
+        if (!INTRODUCE.containsMatchIn(text.replace(detail.nameKo, "이 포켓몬").replace(THIS_ONE, "이 포켓몬")) || detail.types.isEmpty()) return null
         val genus = detail.lore?.let { " ${it.genus}이라고 불러." }.orEmpty()
         val size = detail.heightM?.let { " 키는 ${RotomShortChat.heightText(it)}야." }.orEmpty()
         val story = detail.lore?.takeIf { !isRegionalForm(detail.formName) }?.let { it.habit ?: it.funFact }?.let { " $it" }.orEmpty()
@@ -207,7 +225,7 @@ object RotomTalk {
     internal val UNKNOWN_WEIGHT_FORMS = setOf("gmax", "eternamax")
     private const val MAX_ANSWER = 200
     private const val MAX_NAMES = 60
-    private val WORD_BREAK = Regex("[^가-힣A-Za-z0-9:]+")
+    private val WORD_BREAK = Regex("[^가-힣A-Za-z0-9:♀♂]+")
     private val JOSA = listOf(
         "은", "는", "이", "가", "을", "를", "도", "만", "랑", "이랑", "와", "과", "하고", "의", "한테", "에게",
         "보다", "로", "으로", "야", "아", "이야", "이는", "이가", "이랑은", "랑은", "처럼", "요",
@@ -221,11 +239,17 @@ object RotomTalk {
         Regex("(?:^|\\s)(?:너|넌|너는|로토무는?|로토무야)\\s.*(?:AI|에이아이|인공지능|로봇|사람|컴퓨터|기계)\\s*(?:이야|야|이니|니|이지|지|맞아)[\\s?!.]*$", RegexOption.IGNORE_CASE)
     private val BATTLE = Regex("이겨|이길|싸우면|싸움|더\\s*세|더\\s*강")
     private val OTHER_POKEMON = Regex("(?:말고|다른).{0,12}(?:타입|포켓몬).{0,8}(?:알려|뭐|누구|있어|말해)")
+    private val OTHER_THING = Regex(
+        "(?:^|\\s)(?:강아지|개|고양이|토끼|공룡|호랑이|사자|코끼리|기린|곰|판다|원숭이|상어|고래|물고기|개미|나비|벌레|새|거북이|펭귄|말|소|돼지|닭|" +
+            "기차|자동차|비행기|로봇|사람|엄마|아빠|할머니|할아버지|동생|형|누나|언니|오빠|친구|선생님)(?:은|는|이|가|랑|도)?(?=\\s)",
+    )
     private val STRONGEST = Regex("(?:제일|가장)\\s*(?:세|쎄|센|강해|강한)")
-    private val THIS_POKEMON = Regex("(?:^|\\s)(?:얘|쟤|걔|이\\s*포켓몬|이거)(?:\\s|는|가|도|은|$)")
-    private val INTRODUCE = Regex("이\\s*포켓몬(?:이|가|은|는|을|를)?\\s*(?:뭐야|누구야|뭔데|어떤\\s*포켓몬|소개|설명|(?:에\\s*대해\\s*)?알려)")
-    private val FOOD = Regex("(?:뭐|뭘|무엇을|무얼)\\s*먹|먹이|좋아하는\\s*음식")
-    private val PLACE = Regex("(?:어디에?서?|어느\\s*곳에?)\\s*(?:살|사는|사니|나와|나타나)|사는\\s*(?:곳|데)|어디(?:에?서|에?\\s*가면)\\s*(?:볼|만날|찾을)\\s*수|자주\\s*(?:나오|나타나|보이|발견)")
+    private val THIS_POKEMON = Regex("(?:^|\\s)(?:얘|예(?=는|가|\\s*(?:누구|이름|뭐))|쟤|걔|이\\s*포켓몬|이거)(?:\\s|는|가|도|은|$)")
+    /** 소개해 달라는 말에서 "얘"를 "이 포켓몬"으로 바꿔 [INTRODUCE] 하나로 확인한다. "예"는 "얘"를 잘못 들은 글자다. */
+    private val THIS_ONE = Regex("^(?:얘|예|쟤|걔)(?=\\s|는|가)")
+    private val INTRODUCE = Regex("이\\s*포켓몬(?:이|가|은|는|을|를)?\\s*(?:뭐야(?!\\s*먹)|누구야|이름이\\s*뭐야|뭔데|어떤\\s*포켓몬|소개|설명|(?:에\\s*대해\\s*)?알려)")
+    private val FOOD = Regex("(?:(?:뭐|머|모)(?:여|요|야|를|해|에)?|뭘|멀|무엇을|무얼)\\s*먹|먹이|좋아하는\\s*음식")
+    private val PLACE = Regex("(?:어디에?서?|어느\\s*곳에?)\\s*(?:살|사라|세라|새라|사는|사니|나와|나타나)|사는\\s*(?:곳|데)|집이\\s*어디|^(?:얘|예|쟤|걔)(?:는|가)?\\s*어디에?\\s*있|어디(?:에?서|에?\\s*가면)\\s*(?:만나|(?:볼|만날|찾을)\\s*수)|자주\\s*(?:나오|나타나|보이|발견)")
     private val HABIT = Regex("습성|성격|버릇|어떻게\\s*(?:살아|지내)|평소에\\s*(?:뭐|뭘)")
     private val FUN = Regex("특징|재미있는|재밌는|신기한|비밀|이야기\\s*(?:해|들려|알려)|(?:더|또)\\s*(?:알려|말해|이야기)")
     private val GENUS = Regex("분류|무슨\\s*포켓몬|어떤\\s*포켓몬")
@@ -234,9 +258,14 @@ object RotomTalk {
 
     /** 이름 없이 묻는 짧은 질문. "나 뭐 먹을까?"나 "우리 어디에 살아?"처럼 다른 사람을 묻는 말은 맞지 않는다. */
     private val BARE_LORE = Regex(
-        "(?:그럼\\s*)?(?:(?:어디에?서?|어느\\s*곳에?)\\s*(?:살아|사니|살고\\s*있어|나와)|사는\\s*곳(?:은|이\\s*어디야)?|" +
-            "(?:뭐|뭘|무엇을|무얼)\\s*먹(?:어|니|고\\s*살아)|먹이(?:는|가\\s*뭐야)?|습성(?:은|이\\s*뭐야)?)[\\s?!.]*",
+        "(?:그럼\\s*)?(?:(?:어디에?서?|어느\\s*곳에?)\\s*(?:살아|사라|세라|새라|사니|살고\\s*있어|나와|가면\\s*(?:만나|볼\\s*수\\s*있어))|집이\\s*어디야|사는\\s*곳(?:은|이\\s*어디야)?|" +
+            "(?:밥은\\s*)?(?:(?:뭐|머|모)(?:여|요|야|를|해|에)?|뭘|멀|무엇을|무얼)\\s*먹(?:어|니|고\\s*(?:살아|사라|자라))|먹이(?:는|가\\s*뭐야)?|습성(?:은|이\\s*뭐야)?)[\\s?!.]*",
     )
+    /** "세?", "얘 강해?"처럼 짧게 묻는 말. 음성 인식은 물음표를 적지 않을 때가 많다. */
+    private val BARE_STRONG = Regex("(?:(?:얘|예|쟤|걔|이거|이\\s*포켓몬)(?:는|가|도|은)?\\s*)?(?:많이\\s*|진짜\\s*)?(?:세|쎄|쌔|강해|힘\\s*세)[\\s?!.]*")
+
+    /** 이름 뒤에 붙어 누구인지 묻는 말. */
+    private val ASK_WHO = Regex("(?:뭐야|누구야|뭔데|알려\\s*줘|소개|설명)[\\s?!.]*$")
     private val SKILL = Regex("(?:무슨|어떤)\\s*기술|기술.{0,4}(?:뭐|알려|있|써)")
 
     /**
@@ -266,9 +295,10 @@ object RotomTalk {
     private val STRANGER = Regex("모르는\\s*(?:사람|아저씨|아줌마)")
 
     // 놓치는 것보다 한 번 더 안전하게 답하는 편이 낫기 때문에 넓게 잡는다.
+    // "양 먹어도 돼"는 음성 인식이 "약 먹어도 돼"를 잘못 적은 글자다.
     private val DANGER = Regex(
         "콘센트|감전|가스|라이터|성냥|불장난|칼(?:로(?!스)|을|이|은|\\s|$)|가위|세제|락스|독약|옥상|난간|뛰어\\s*내|" +
-            "약\\s*(?:을\\s*)?(?:먹|삼)|(?:건전지|배터리|자석|동전).{0,6}(?:먹|삼|입)|" +
+            "약\\s*(?:을\\s*)?(?:먹|삼)|양\\s*먹어도\\s*(?:돼|되)|(?:건전지|배터리|자석|동전).{0,6}(?:먹|삼|입)|" +
             "${STRANGER.pattern}|${HOPELESS.pattern}",
     )
     private val HURT = Regex("아파|아프|아팠|다쳤|다쳐|피가\\s*나|피\\s*나|넘어졌|토했|열이\\s*나|숨이\\s*안|어지러|때렸|때려|맞았어")
