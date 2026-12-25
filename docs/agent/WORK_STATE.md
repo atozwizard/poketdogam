@@ -521,3 +521,13 @@
 - 노트9: 그 사본의 APK를 덮어 설치했다. 도감 이야기 스레드의 문장 변경은 이 설치본에 없다. 음량 0에서 재생 기록으로 확인했다. 알아보지 못한 사진 6번 중 대사 2번, 내장 음성 1번, 말 없음 3번이었다. 인사 직후 촬영 화면을 4번 열어도 새 대사는 나오지 않았다. 1분 뒤에는 세 번째에 대사가 나왔고, 촬영 버튼을 누르자 1.66초 대사가 0.7초에서 멈췄다.
 - 되돌린 것: 음량 6. 비교용 앱 `com.twentyflags.rotomvoicetest`는 지웠고 소스는 `data/raw/rotom_voice_test/`에 있다.
 - 남은 일: 도감 앱에서 나는 소리를 사람이 들어 본 기록은 없다. 다음 설치 때 두 스레드의 변경을 함께 빌드한다.
+
+## 2026-12-25 01:46 KST 로토무가 말을 잘못 알아듣는 문제(Claude 말소리 인식 스레드, 커밋하지 않음)
+
+- 새 파일: `RotomHearing.kt`, `RotomHearingTest.kt`. 고친 파일: `DexRepository.kt`, `MainActivity.kt`, `RotomShortChat.kt`, `RotomSpeechListener.kt`, `RotomTalk.kt`, `RotomTalkSession.kt`, `RotomVoiceController.kt`, `RotomTalkTest.kt`. 이 변경만 담은 패치는 `data/raw/rotom_hearing_test/hearing.patch`다.
+- 함께 고친 것: 대화 창을 닫으면 듣던 말을 버린다. 로토무가 말을 마치고 0.3초 뒤에 다시 듣는다.
+- 검증: Android 단위 테스트 112건 중 108건 통과. 실패한 4건은 모두 `RotomModelStoreTest`이며, 맥의 남은 공간이 약 0.3GB라서 "저장 공간이 부족합니다"로 멈췄다. 공간을 비운 뒤 다시 실행해야 한다. `assembleDebug`로 APK가 만들어졌다. `lintDebug`는 문제가 없었다. Python 테스트는 실행하지 않았다.
+- 재검증(01:53): 공간이 약 3GB로 늘어난 뒤 다시 실행해 Android 단위 테스트 112건, `lintDebug`, `assembleDebug`가 모두 통과했다. 앱 코드는 노트9에 설치한 것과 같다.
+- 노트9: 01:44에 덮어 설치했고 앱이 열렸다. 사진, 기여 사진, 설정 파일은 설치 전후가 같다. 대화 창은 마이크가 켜지므로 열지 않았다.
+- 실수: 음량을 0으로 낮추는 명령이 실패한 것을 확인하지 않고 앱을 열어, 01:44:37에 약 2.3초짜리 소리가 연결된 블루투스 기기로 재생되었다. 다음부터는 음량이 0인지 읽어 본 뒤에 앱을 연다.
+- 다음 행동: 사용자가 노트9에 직접 말해 보고 틀린 문장을 알려 주면 기준값을 고친다.
