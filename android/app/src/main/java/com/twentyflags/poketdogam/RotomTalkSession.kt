@@ -29,6 +29,8 @@ class RotomTalkSession(
     context: Context,
     /** 이름이 정확히 같은 포켓몬의 도감 자료를 찾는다. */
     private val detailsByName: (List<String>) -> List<DexDetail>,
+    /** 도감에 있는 모든 이름. 잘못 들은 이름을 고칠 때 한 번만 읽는다. */
+    private val speciesNames: () -> List<String>,
 ) : AutoCloseable {
     private val store = RotomModelStore(File(context.filesDir, "local_models"))
     /** 미리 읽은 지시문을 두는 곳. 공간이 부족하면 안드로이드가 지워도 되는 폴더다. */
@@ -44,6 +46,11 @@ class RotomTalkSession(
 
     /** 바로 앞에서 이야기한 포켓몬. "몸무게는?"처럼 이름 없이 이어 묻는 말에 쓴다. */
     private var lastSubject: DexDetail? = null
+
+    private val hearing by lazy { RotomHearing(speciesNames()) }
+
+    /** "혹시 ○○ 말한 거야?"라고 되물은 뒤 아이의 대답을 기다리는 문장. */
+    private var unsure: RotomHearing.Heard? = null
 
     /** 도감에 없는 내용을 물었을 때의 답과, 이어지는 아이의 짐작을 맡는다. */
     private val gaps = RotomGaps()
@@ -77,9 +84,35 @@ class RotomTalkSession(
 
     /**
      * 질문에 답한다.
+     * @param candidates 음성 인식이 준 후보. 글로 쓴 질문이면 하나만 넘긴다.
+     * @return 화면에 보여 줄, 알아들은 질문. 이름을 고쳤으면 고친 문장이다.
      * @param onAnswer (문장, 끝났는지). 모델이 답을 만드는 동안 여러 번, 끝나면 한 번 더 부른다.
      */
-    fun ask(detail: DexDetail, question: String, onAnswer: (String, Boolean) -> Unit) {
+    fun ask(detail: DexDetail, candidates: List<String>, onAnswer: (String, Boolean) -> Unit): String {
+        val raw = candidates.firstOrNull().orEmpty().trim()
+        val waiting = unsure
+        unsure = null
+        val heard = hearing.understand(candidates, setOfNotNull(detail.nameKo, lastSubject?.nameKo))
+        val agreed = if (waiting == null) null else RotomHearing.agreed(heard.text)
+        val again = when {
+            agreed == false -> RotomHearing.SAY_AGAIN
+            heard.maybe != null -> RotomHearing.askBack(heard.maybe).also { unsure = heard }
+            heard.unclear -> RotomHearing.UNCLEAR
+            else -> null
+        }
+        if (again != null) {
+            turn++
+            server?.cancel()
+            gaps.nextTurn()
+            onAnswer(again, true)
+            return raw
+        }
+        val question = if (agreed == true && waiting != null) waiting.text else heard.text
+        answer(detail, question, onAnswer)
+        return question
+    }
+
+    private fun answer(detail: DexDetail, question: String, onAnswer: (String, Boolean) -> Unit) {
         val current = ++turn
         server?.cancel()
         val subjects = RotomTalk.subjects(lastSubject ?: detail, detailsByName(RotomTalk.nameCandidates(question)), detail)
@@ -124,6 +157,7 @@ class RotomTalkSession(
         turn++
         history.clear()
         lastSubject = null
+        unsure = null
         gaps.forget()
         val closing = server ?: return
         server = null

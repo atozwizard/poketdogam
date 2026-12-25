@@ -16,13 +16,16 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Note9에서는 Google 음성 인식·한국어 언어팩이 필요할 수 있다(완전 오프라인 아님).
  * 이후 sherpa-onnx 등 온디바이스 엔진으로 교체할 수 있도록 [Engine] 인터페이스로 분리한다.
  *
+ * 이름 힌트(`EXTRA_BIASING_STRINGS`)는 Android 13부터 있어 Android 10인 Note9에서는 쓸 수 없다.
+ * 대신 인식 후보를 모두 넘기고 [RotomHearing]이 이름을 고친다.
+ *
  * 인식 언어는 [LANGUAGE_TAG]다. `Locale.KOREAN`은 `ko`만 넘겨 Note9 Google 인식기가
  * 언어를 지원하지 않는다고 거절했다.
  */
 class RotomSpeechListener(
     private val context: Context,
     private val onPartial: (String) -> Unit = {},
-    private val onFinal: (String) -> Unit,
+    private val onFinal: (List<String>) -> Unit,
     private val onError: (String) -> Unit,
     private val onListeningChanged: (Boolean) -> Unit = {},
 ) : AutoCloseable {
@@ -61,10 +64,10 @@ class RotomSpeechListener(
             SpeechRecognizer.isRecognitionAvailable(context) -> AndroidSpeechRecognizerEngine(
                 context = context,
                 onPartial = onPartial,
-                onFinal = { text ->
+                onFinal = { texts ->
                     listening.set(false)
                     onListeningChanged(false)
-                    onFinal(text)
+                    onFinal(texts)
                 },
                 onError = { message ->
                     listening.set(false)
@@ -106,6 +109,8 @@ class RotomSpeechListener(
     companion object {
         /** Google 음성 인식에 넘기는 한국어 태그. 나라 코드가 있어야 Note9가 한국어로 듣는다. */
         const val LANGUAGE_TAG = "ko-KR"
+        /** 받을 인식 후보 수. 첫 후보가 틀려도 다음 후보에 맞는 이름이 있을 때가 많다. */
+        private const val MAX_RESULTS = 5
         private const val TAG = "RotomSpeechListener"
     }
 
@@ -116,7 +121,7 @@ class RotomSpeechListener(
     private class AndroidSpeechRecognizerEngine(
         context: Context,
         private val onPartial: (String) -> Unit,
-        private val onFinal: (String) -> Unit,
+        private val onFinal: (List<String>) -> Unit,
         private val onError: (String) -> Unit,
     ) : Engine {
         private val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
@@ -136,11 +141,11 @@ class RotomSpeechListener(
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
                 override fun onResults(results: Bundle?) {
                     if (!finished.compareAndSet(false, true)) return
-                    val text = firstResult(results).orEmpty()
-                    if (text.isBlank()) {
+                    val texts = allResults(results)
+                    if (texts.isEmpty()) {
                         onError("찌릿… 내가 잘 못 들었어! 다시 한번 말해 줘-로!")
                     } else {
-                        onFinal(text)
+                        onFinal(texts)
                     }
                 }
                 override fun onError(error: Int) {
@@ -160,7 +165,7 @@ class RotomSpeechListener(
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, LANGUAGE_TAG)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, LANGUAGE_TAG)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MAX_RESULTS)
                 // 오프라인만 쓰면 Note9에 한국어 언어팩이 없을 때 바로 실패한다. 네트워크 인식도 허용한다.
                 putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
             }
@@ -177,10 +182,11 @@ class RotomSpeechListener(
             runCatching { recognizer.destroy() }
         }
 
-        private fun firstResult(bundle: Bundle?): String? {
-            val list = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-            return list?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
-        }
+        private fun firstResult(bundle: Bundle?): String? = allResults(bundle).firstOrNull()
+
+        /** 인식 후보를 믿을 만한 순서로 모두 꺼낸다. */
+        private fun allResults(bundle: Bundle?): List<String> =
+            bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().map(String::trim).filter(String::isNotEmpty)
 
         private fun errorMessage(code: Int): String = when (code) {
             SpeechRecognizer.ERROR_AUDIO -> "지금은 마이크를 쓸 수 없어! 조금 있다가 다시 말해 줘-로!"

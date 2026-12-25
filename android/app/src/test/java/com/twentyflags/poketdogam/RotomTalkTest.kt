@@ -187,7 +187,7 @@ class RotomTalkTest {
         check(
             "만지거나 따라 하지 말고", "콘센트 만져도 돼?", "감전되면 어떻게 돼?", "가스 켜도 돼?", "라이터 켜 볼래", "성냥 있어", "불장난 할래",
             "칼 만져도 돼?", "가위로 놀래", "세제 먹어도 돼?", "락스 마셔도 돼?", "독약 먹을 것 같아", "옥상에 갈래", "난간에 올라갈래",
-            "뛰어내려도 돼?", "약 먹어도 돼?", "건전지 먹었어", "자석 삼켰어", "동전 입에 넣었어",
+            "뛰어내려도 돼?", "약 먹어도 돼?", "양 먹어도 돼", "건전지 먹었어", "자석 삼켰어", "동전 입에 넣었어",
         )
     }
 
@@ -196,5 +196,25 @@ class RotomTalkTest {
         val gmax = charizard.copy(formName = "gmax", weightKg = 1000.0)
         assertFalse(RotomTalk.facts(gmax).contains("몸무게"))
         assertTrue(RotomTalk.facts(charizard).contains("몸무게는 90.5킬로그램"))
+    }
+
+    @Test
+    fun childWordingIsUnderstood() {
+        val pokemon = pikachu.copy(
+            strongAgainst = listOf("water"), heightM = 0.4, weightKg = 6.0,
+            lore = DexLore(genus = "쥐포켓몬", place = "숲에 살아.", food = "나무 열매를 먹어.", color = "노랑", genderRate = 4),
+        )
+        fun answer(text: String) = RotomTalk.directAnswer(listOf(pokemon), text).orEmpty()
+        listOf("세", "얘 세?", "얘 쎄", "강해").forEach { assertTrue(it, "강해" in answer(it)) }
+        listOf("뭐가 무서워", "뭐한테 져", "뭘 한테 저").forEach { assertTrue(it, "약해" in answer(it)) }
+        listOf("뭘로 변해", "다음에 뭐로 바뀌어").forEach { assertTrue(it, "라이츄" in answer(it)) }
+        listOf("머 먹어", "밥은 뭐 먹어", "모 먹어").forEach { assertTrue(it, "나무 열매" in answer(it)) }
+        listOf("어디 사라", "집이 어디야", "어디 가면 만나").forEach { assertTrue(it, "숲에" in answer(it)) }
+        assertTrue("센티미터" in answer("얘 커?"))
+        listOf("얘 이름이 뭐야", "예 누구야").forEach { assertTrue(it, "타입 포켓몬" in answer(it)) }
+        listOf("오늘 뭐 하세요", "나 힘 세", "우리 집이 어디야", "강아지는 뭐 먹어", "공룡은 키가 얼마나 커").forEach { assertNull(it, RotomTalk.directAnswer(listOf(pokemon), it)) }
+        // 이름에 든 "타입"을 타입 질문으로 보지 않는다.
+        val typeNull = pokemon.copy(pokemonId = 772, nameKo = "타입:널")
+        assertTrue("나무 열매" in RotomTalk.directAnswer(listOf(typeNull), "타입:널은 뭐 먹어").orEmpty())
     }
 }

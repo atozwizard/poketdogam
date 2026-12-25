@@ -207,7 +207,7 @@ private fun PoketdogamApp() {
     var answer by remember { mutableStateOf<String?>(null) }
     // 대화 창이 열려 있는 동안에는 로토무가 대답한 뒤 다시 듣는다. 사용자가 멈추면 끈다.
     var keepTalking by remember { mutableStateOf(false) }
-    val talkSession = remember { RotomTalkSession(context, repository::detailsByName) }
+    val talkSession = remember { RotomTalkSession(context, repository::detailsByName, repository::speciesNames) }
     DisposableEffect(talkSession) { onDispose { talkSession.close() } }
     val downloadingModel = talkSession.state is RotomModelState.Downloading
     val rootView = LocalView.current
@@ -223,7 +223,7 @@ private fun PoketdogamApp() {
     val latestTalkOpen by rememberUpdatedState(talkOpen)
     val latestKeepTalking by rememberUpdatedState(keepTalking)
     // 인식기는 한 번만 만든다. 답을 처리하는 함수는 아래에서 최신 값으로 바꾼다.
-    val latestReply = remember { mutableStateOf<(String) -> Unit>({}) }
+    val latestReply = remember { mutableStateOf<(List<String>) -> Unit>({}) }
     val speechListener = remember {
         RotomSpeechListener(
             context = context,
@@ -237,12 +237,12 @@ private fun PoketdogamApp() {
         )
     }
     DisposableEffect(speechListener) { onDispose { speechListener.close() } }
-    fun reply(question: String) {
+    /** 질문에 답한다. [candidates]는 음성 인식이 준 후보이며, 글이나 버튼으로 물으면 하나다. */
+    fun reply(candidates: List<String>) {
         val current = detail ?: return
         voiceController.stop()
         speechListener.cancel()
-        heard = question.trim()
-        talkSession.ask(current, question) { text, finished ->
+        heard = talkSession.ask(current, candidates) { text, finished ->
             answer = text
             if (finished) {
                 voiceController.speakText(text, utteranceId = "rotom-talk") {
@@ -285,7 +285,8 @@ private fun PoketdogamApp() {
     LaunchedEffect(talkOpen) {
         if (!talkOpen) {
             keepTalking = false
-            speechListener.stop()
+            // 창을 닫은 뒤 늦게 온 인식 결과에 답하지 않도록 듣던 말도 버린다.
+            speechListener.cancel()
             return@LaunchedEffect
         }
         // 창이 뜬 뒤 바로 듣는다. 글자 입력보다 말로 묻는 쪽을 먼저 연다.
@@ -730,12 +731,12 @@ private fun PoketdogamApp() {
             listening = listening,
             heard = heard,
             answer = answer,
-            onAsk = ::reply,
+            onAsk = { reply(listOf(it)) },
             onMic = ::toggleListening,
             onClose = {
                 talkOpen = false
                 keepTalking = false
-                speechListener.stop()
+                speechListener.cancel()
                 voiceController.stop()
                 heard = null
                 answer = null

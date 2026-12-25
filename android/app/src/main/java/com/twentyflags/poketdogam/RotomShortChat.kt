@@ -105,6 +105,9 @@ object RotomShortChat {
         else "$text 특히 ${typeNames(severe)} 타입을 조심해야 해."
     }
 
+    /** 어떤 타입에게 강한지 답한다. */
+    internal fun strength(detail: DexDetail): String = answerStrength(detail)
+
     private fun answerStrength(detail: DexDetail): String =
         // 노말 타입처럼 두 배로 통하는 상대가 원래 없는 타입도 있다.
         if (detail.strongAgainst.isEmpty()) "${withJosa(detail.nameKo, "이", "가")} 특별히 강한 타입은 아직 못 찾았어-로!"
@@ -149,11 +152,11 @@ object RotomShortChat {
 
     // 앞에 있는 것부터 확인한다.
     private val PATTERNS = listOf(
-        Facet.Evolution to Regex("진화|evol", RegexOption.IGNORE_CASE),
-        Facet.Weakness to Regex("약점|약하|약해|약한|불리|상성|weak", RegexOption.IGNORE_CASE),
-        Facet.Strength to Regex("(?:뭐|무엇|무슨|어떤|누구|타입).{0,8}(?:강해|강하|강한|세\\?|이겨)"),
+        Facet.Evolution to Regex("진화|(?:뭐로|뭘로|뭐가|무엇으로)\\s*(?:변해|변신|바뀌|돼)|evol", RegexOption.IGNORE_CASE),
+        Facet.Weakness to Regex("약점|약하|약해|약한|불리|상성|뭐가\\s*무서워|(?:뭐|뭘|누구)\\s*한테\\s*(?:져|저|쳐)|weak", RegexOption.IGNORE_CASE),
+        Facet.Strength to Regex("(?:뭐|무엇|무슨|어떤|누구|타입).{0,8}(?:강해|강하|강한|세(?:[\\s?]|$)|이겨)"),
         Facet.Weight to Regex("몸무게|무게|무거워|몇\\s*킬로"),
-        Facet.Height to Regex("(?:^|\\s)키(?:가|는|도|\\s|\\?|$)|얼마나\\s*(?:커|크|큰)|몇\\s*(?:미터|센티)"),
+        Facet.Height to Regex("(?:^|\\s)키(?:가|는|도|\\s|\\?|$)|얼마나\\s*(?:커|크|큰)|^(?:얘|쟤)(?:는|가)?\\s*커[\\s?]*$|몇\\s*(?:미터|센티)"),
         Facet.Number to Regex("몇\\s*번|번호"),
         Facet.Type to Regex("타입|속성|type", RegexOption.IGNORE_CASE),
     )
